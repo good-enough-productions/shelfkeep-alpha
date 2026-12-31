@@ -20,10 +20,10 @@ import {
   slugify,
   sortPhotoFiles,
   titleFromFilename,
-} from "./album-core.js";
-import { buildPortableAlbumDocument } from "./portable-export.js";
-import { cropNormalizedBox, detectPrintBoxes, isBlankAlbumPage, isLikelyTabletopFrame, sampleCoverTheme } from "./photo-cropper.js";
-import { createSampleAlbumBlobs } from "./sample-album.js";
+} from "./album-core.js?v=1.7.0";
+import { buildPortableAlbumDocument } from "./portable-export.js?v=1.7.0";
+import { cropNormalizedBox, detectPrintBoxes, isBlankAlbumPage, isLikelyTabletopFrame, sampleCoverTheme } from "./photo-cropper.js?v=1.7.0";
+import { createSampleAlbumBlobs } from "./sample-album.js?v=1.7.0";
 
 const APP_VERSION = "1.7.0";
 const DB_NAME = "shelfkeep-public-alpha";
@@ -2331,6 +2331,22 @@ function bindEvents() {
   elements.copyInquiry?.addEventListener("click", () => void copyInquiry());
   bindDropzoneKeyboard(elements.photoDropzone, elements.photoFiles);
   bindDropzoneKeyboard(elements.videoDropzone, elements.videoFile);
+  const handleSourceTabKeydown = (event) => {
+    const tabs = Array.from(elements.sourceTabs);
+    const currentIndex = tabs.indexOf(event.currentTarget);
+    if (currentIndex === -1) return;
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = tabs.length - 1;
+    if (nextIndex === -1) return;
+    event.preventDefault();
+    tabs.forEach((tab, idx) => tab.setAttribute("tabindex", idx === nextIndex ? "0" : "-1"));
+    const nextTab = tabs[nextIndex];
+    setSource(nextTab.dataset.source);
+    nextTab.focus();
+  };
   elements.sourceTabs.forEach((button, idx) => {
     button.setAttribute("tabindex", idx === 0 ? "0" : "-1");
     button.addEventListener("click", () => setSource(button.dataset.source));
