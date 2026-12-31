@@ -122,10 +122,10 @@
         </div>
 
         <div class="source-picker" role="tablist" aria-label="Choose an upload source">
-          <button id="photos-source-tab" class="source-tab active" type="button" role="tab" aria-selected="true" aria-controls="photo-source-panel" data-source="photos">
+          <button id="photos-source-tab" class="source-tab active" type="button" role="tab" aria-selected="true" aria-controls="photo-source-panel" data-source="photos" title="Build an album from loose photos, scanned pages, or a folder">
             Photos or folder
           </button>
-          <button id="video-source-tab" class="source-tab" type="button" role="tab" aria-selected="false" aria-controls="video-source-panel" data-source="video">
+          <button id="video-source-tab" class="source-tab" type="button" role="tab" aria-selected="false" aria-controls="video-source-panel" data-source="video" title="Build an album by sampling pages from a flip-through video">
             Album video
           </button>
         </div>
@@ -140,8 +140,8 @@
               <p id="photo-selection-copy">or choose loose images, scanned pages, or a whole folder.</p>
             </div>
             <div class="drop-actions">
-              <button class="button button-secondary" id="choose-photos" type="button">Choose photos</button>
-              <button class="button button-secondary" id="choose-folder" type="button">Choose folder</button>
+              <button class="button button-secondary" id="choose-photos" type="button" title="Pick one or more image files from your device">Choose photos</button>
+              <button class="button button-secondary" id="choose-folder" type="button" title="Pick a whole folder of images from your device">Choose folder</button>
             </div>
           </div>
         </div>
@@ -155,7 +155,7 @@
               <p id="video-selection-copy">MP4, WebM, or a browser-readable MOV. Start on the cover and pause on each page; ShelfKeep samples locally.</p>
             </div>
             <div class="drop-actions">
-              <button class="button button-secondary" id="choose-video" type="button">Choose video</button>
+              <button class="button button-secondary" id="choose-video" type="button" title="Pick an MP4, WebM, or browser-readable MOV album video">Choose video</button>
             </div>
           </div>
         </div>
@@ -173,7 +173,7 @@
             <input id="remember-album" type="checkbox" checked />
             <span>Keep this album in this browser so I can resume it</span>
           </label>
-          <button id="build-album-button" class="button button-primary button-large" type="submit">
+          <button id="build-album-button" class="button button-primary button-large" type="submit" title="Process your selected photos or video locally in this browser">
             Build my digital album
           </button>
         </div>
@@ -197,29 +197,29 @@
           <p id="album-subheading" class="section-copy"></p>
         </div>
         <div class="workspace-actions">
-          <button id="download-album" class="button button-secondary" type="button">Download offline album</button>
-          <button id="clear-album" class="button button-quiet" type="button">Start over</button>
+          <button id="download-album" class="button button-secondary" type="button" title="Download a single self-contained HTML album file with your photos embedded">Download offline album</button>
+          <button id="clear-album" class="button button-quiet" type="button" title="Clear this album from memory and browser storage so you can start over">Start over</button>
         </div>
       </div>
 
       <div class="album-toolbar">
         <div class="view-switch" role="group" aria-label="Album view">
-          <button type="button" class="view-button active" data-mode="double">Double page</button>
-          <button type="button" class="view-button" data-mode="single">Single page</button>
-          <button type="button" class="view-button" data-mode="photo">Photo by photo</button>
+          <button type="button" class="view-button active" data-mode="double" title="Show two facing pages side by side like an open book">Double page</button>
+          <button type="button" class="view-button" data-mode="single" title="Show one album page at a time">Single page</button>
+          <button type="button" class="view-button" data-mode="photo" title="Step through one full-size photo at a time">Photo by photo</button>
         </div>
         <div class="page-nav">
-          <button id="previous-page" type="button" class="nav-button" aria-label="Previous page">&larr; Prev</button>
+          <button id="previous-page" type="button" class="nav-button" aria-label="Previous page" title="Go to the previous page or spread">&larr; Prev</button>
           <label class="visually-hidden" for="page-jump">Jump to page</label>
           <select id="page-jump" class="page-jump" title="Jump straight to a page or spread"></select>
-          <button id="next-page" type="button" class="nav-button" aria-label="Next page">Next &rarr;</button>
+          <button id="next-page" type="button" class="nav-button" aria-label="Next page" title="Go to the next page or spread">Next &rarr;</button>
         </div>
         <div class="album-tools">
           <label class="search-box">
             <span class="visually-hidden">Search album captions and filenames</span>
             <input id="album-search" type="search" autocomplete="off" placeholder="Search this album" />
           </label>
-          <button id="fullscreen-button" class="nav-button" type="button">Full screen</button>
+          <button id="fullscreen-button" class="nav-button" type="button" title="Expand the album viewer to fill your screen">Full screen</button>
         </div>
       </div>
 
@@ -287,15 +287,15 @@
 
   <dialog id="photo-dialog" class="photo-dialog">
     <div class="photo-dialog-frame">
-      <button id="close-photo-dialog" class="dialog-close" type="button" aria-label="Close photo">&times;</button>
+      <button id="close-photo-dialog" class="dialog-close" type="button" aria-label="Close photo" title="Close the photo viewer">&times;</button>
       <div class="dialog-image-wrap">
         <img id="dialog-photo" alt="" />
       </div>
       <div class="dialog-panel">
         <div class="dialog-nav">
-          <button id="dialog-previous" class="button button-secondary" type="button">&larr; Previous</button>
+          <button id="dialog-previous" class="button button-secondary" type="button" title="View the previous photo">&larr; Previous</button>
           <span id="dialog-position"></span>
-          <button id="dialog-next" class="button button-secondary" type="button">Next &rarr;</button>
+          <button id="dialog-next" class="button button-secondary" type="button" title="View the next photo">Next &rarr;</button>
         </div>
         <label class="field">
           <span>Photo title</span>
@@ -306,8 +306,8 @@
           <textarea id="dialog-caption" rows="5" maxlength="1200" placeholder="Who is here? Where and when was this taken?"></textarea>
         </label>
         <div class="dialog-actions">
-          <button id="download-photo" class="button button-secondary" type="button">Download photo</button>
-          <button id="save-photo-note" class="button button-primary" type="button">Save note</button>
+          <button id="download-photo" class="button button-secondary" type="button" title="Save this photo to your device">Download photo</button>
+          <button id="save-photo-note" class="button button-primary" type="button" title="Save changes to this photo's title and story note">Save note</button>
         </div>
         <p id="dialog-source" class="dialog-source"></p>
       </div>

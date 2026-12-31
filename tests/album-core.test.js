@@ -81,6 +81,19 @@ test("page-scan twin keeps exact uploaded order", () => {
   };
   const entries = buildViewEntries(album, "double");
   assert.deepEqual(entries.slice(1).map((entry) => entry.items[0].id), ["cover-page", "inside-page"]);
+  assert.deepEqual(entries.slice(1).map((entry) => entry.label), ["Page 1", "Page 2"]);
+
+  const videoAlbum = {
+    layout: "page-scan",
+    items: [
+      { id: "frame-1", pageLabel: "Captured page" },
+      { id: "frame-2", pageLabel: "Captured page" },
+    ],
+  };
+  assert.deepEqual(
+    buildViewEntries(videoAlbum, "double").slice(1).map((entry) => entry.label),
+    ["Captured page 1", "Captured page 2"],
+  );
 });
 
 test("search matches filenames, titles, and notes with all query terms", () => {

@@ -152,12 +152,15 @@ export function buildViewEntries(album, mode) {
   }
 
   if (album.layout === "page-scan") {
-    return entries.concat(items.map((item, index) => ({
-      kind: "scan",
-      label: `${item.pageLabel || "Page"} ${index + 1}`,
-      items: [item],
-      startIndex: index,
-    })));
+    return entries.concat(items.map((item, index) => {
+      const baseLabel = String(item.pageLabel || "Page").trim();
+      return {
+        kind: "scan",
+        label: /\d+$/.test(baseLabel) ? baseLabel : `${baseLabel} ${index + 1}`,
+        items: [item],
+        startIndex: index,
+      };
+    }));
   }
 
   const photosPerEntry = mode === "single" ? 4 : 8;
