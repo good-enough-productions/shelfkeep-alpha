@@ -22,10 +22,10 @@ import {
   titleFromFilename,
 } from "./album-core.js";
 import { buildPortableAlbumDocument } from "./portable-export.js";
-import { cropNormalizedBox, detectPrintBoxes, isBlankAlbumPage, sampleCoverTheme } from "./photo-cropper.js";
+import { cropNormalizedBox, detectPrintBoxes, isBlankAlbumPage, isLikelyTabletopFrame, sampleCoverTheme } from "./photo-cropper.js";
 import { createSampleAlbumBlobs } from "./sample-album.js";
 
-const APP_VERSION = "1.6.0";
+const APP_VERSION = "1.7.0";
 const DB_NAME = "shelfkeep-public-alpha";
 const DB_STORE = "albums";
 const MAX_VIDEO_BYTES = 1.5 * 1024 ** 3;
@@ -662,11 +662,13 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
       throw new Error("No stable video frames were readable. Film with a short pause on each page and try again.");
     }
 
-    const pages = candidates.length > 1 ? candidates.slice(1) : candidates;
+    const effectiveContentType = (contentType === "auto" && coverTheme?.isLikelyCover) ? "album" : contentType;
+    const pages = (candidates.length > 1 && coverTheme?.isLikelyCover) ? candidates.slice(1) : candidates;
     if (!cover) cover = pages[0];
 
     if (autoCrop && analysisCanvas) {
       const croppedItems = [];
+      const deferredFallbacks = [];
       const acceptedCropSignatures = [];
       let pagesProcessed = 0;
       const aCtx = analysisCanvas.getContext("2d", { willReadFrequently: true });
@@ -697,7 +699,7 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
             continue;
           }
           pagesProcessed += 1;
-          const detected = detectPrintBoxes(imageData.data, analysisCanvas.width, analysisCanvas.height, { contentType });
+          const detected = detectPrintBoxes(imageData.data, analysisCanvas.width, analysisCanvas.height, { contentType: effectiveContentType });
           const cropBoxes = detected.length
             ? detected.map((box) => cropNormalizedBox(fw, fh, box, 140)).filter(Boolean)
             : [];
@@ -734,7 +736,7 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
             const trim = cropNormalizedBox(fw, fh, { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, 80);
             if (trim) {
               const region = await cropCanvasRegion(workCanvas, trim, 0.89);
-              croppedItems.push({
+              const fallbackItem = {
                 id: createId("crop"),
                 title: `Album photo ${croppedItems.length + 1}`,
                 caption: "",
@@ -746,13 +748,26 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
                 needsReview: page.needsReview,
                 isRawPageFallback: true,
                 ...region,
-              });
+              };
+              const isTabletop = effectiveContentType === "loose"
+                || isLikelyTabletopFrame(imageData.data, analysisCanvas.width, analysisCanvas.height);
+              if (isTabletop) {
+                deferredFallbacks.push(fallbackItem);
+              } else {
+                croppedItems.push(fallbackItem);
+              }
             }
           }
           setProgress(
             `Cropped ${croppedItems.length} photo${croppedItems.length === 1 ? "" : "s"} from ${pagesProcessed} video page${pagesProcessed === 1 ? "" : "s"}...`,
             88 + (pIdx / Math.max(1, pages.length)) * 8,
           );
+        }
+        if (!croppedItems.length && deferredFallbacks.length) {
+          for (const item of deferredFallbacks) {
+            if (croppedItems.length >= MAX_IMAGES) break;
+            croppedItems.push({ ...item, title: `Album photo ${croppedItems.length + 1}` });
+          }
         }
       } finally {
         releaseCanvas(workCanvas);

@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 > **Shared Context for GitHub Copilot & Contributors:** See [`docs/AUDIT_AND_FEEDBACK_LOG.md`](./docs/AUDIT_AND_FEEDBACK_LOG.md) for the complete 7.6/10 external website audit plus Antigravity's 7 additional engineering findings, [`docs/PROJECT_DOSSIER.md`](./docs/PROJECT_DOSSIER.md) for full product/market context, and [`readme.html`](./readme.html) for the plain-English user guide.
 
+## [1.7.0] - 2026-12-31
+
+Major precision upgrade to ShelfKeep's zero-dependency pure-JS auto-cropper and video intake pipeline, benchmarked across **all 6 real-world `PXL_*.TS.mp4` videos** (2 fridge-art tabletop pans + 4 vintage photo albums) and verified in real Chrome with Gemini API visual QA (`9.5/10`, `SHIP_V170`).
+
+### Added
+- **Chroma + Luma Tabletop Paper Model (`estimateTabletopColor()`, `isLikelyTabletopFrame()`):** Learns warm wood/tabletop color from warm border pixels (ignoring shadowed white drawings and black side-cabinets), catches shadowed neutral white sheets on oak tables, and never flags neutral black marker ink inside drawings as tabletop.
+- **Border-Seeded Enclosed-Hole Fill & Wood-Valley Splitter (`detectLooseSheets()`):** Replaces outward `morphClose()` with a 4-connected exterior BFS through non-paper pixels so enclosed crayon/marker outlines stay solid inside one whole sheet while narrow 2px oak wood gaps never bridge adjacent drawings. Splits touching loose sheets strictly on clear tabletop valleys (`>= 56%`).
+- **Binder-Spine Suppressor & Bright-Page Probe (`findBinderSpine()`, `suppressBinderSpine()`):** Detects continuous low-sat/dark binder spines bounded on both sides by bright cream album pages (`peakFrac >= 0.80`), detaching metallic D-rings from prints and preventing Strategy L from hijacking vintage photo-album spreads in `Auto-detect` mode.
+- **Yellowed-Adhesive Guard & Tight Corner-Print Recovery (`photo-cropper.js`):** Ignores bright aged-yellow magnetic-page borders (`luma` high, moderate `sat`), recovers tight-zoomed corner prints (`touchesEdges === 2`, `fill >= 0.62`, detailed), and allows spine-glued clusters (`fill >= 0.44`) only when splitting yields `>= 2` valid prints.
+- **4 New Unit Tests (`tests/photo-cropper.test.js`):** Covers shadowed white drawings across a 2px oak gap, dense black-line coloring sheets, binder-spine album spreads with blank margins, and yellowed-edge + tight corner-print recovery (`31/31` unit tests passing).
+
+### Changed
+- **Video-Level `effectiveContentType` & Frame 0 Preservation (`app.js`):** Locks `Auto-detect` to `"album"` when `coverTheme.isLikelyCover === true`, keeps Frame 0 (`candidates[0]`) when the video opens directly on drawings/pages instead of a closed cover, and defers raw tabletop fallback frames so uncropped wood frames are only used when zero cropped drawings are detected.
+- **Real 6-Video Benchmark Wins:** Fridge art #1 (`8` w/ 2 raw wood frames → `21` clean crops, `0` missed frames), Fridge art #2 (`4–5` → `11` clean crops, `0` missed frames), Rose photo album (`~16` → `32`), Portrait photo album (`~20` → `31`), Navy photo album (`~17` → `23`), Local photo album (`34` auto / `39` album). Real-Chrome E2E exported `9` cropped drawings (`756 KB`) and `7` cropped drawings (`1007 KB`) with `0` raw fallbacks, `0` console errors, and `0` external network requests.
+
 ## [1.6.0] - 2026-12-31
 
 Adds **Fridge Art & Loose Keepsakes** support, fixing the inverted contrast polarity discovered when testing a tabletop pan video of kids' drawings on wood grain, plus cross-frame crop deduplication, smart cover fallback, and 3 UI fixes.

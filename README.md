@@ -4,7 +4,9 @@ ShelfKeep turns local photos or a page-flip video into an interactive digital ph
 
 ## Public beta scope
 
-What works in v1.6.0 (see `CHANGELOG.md`):
+What works in v1.7.0 (see `CHANGELOG.md`):
+
+- Precision auto-cropper v3 & 6-video verified intake: chroma + luma tabletop paper detection, border-seeded enclosed-hole fill (keeps shadowed drawings and dense coloring pages whole across 2px oak wood gaps), wood-valley splitting, binder-spine suppression, yellowed-adhesive guard, tight corner-print recovery, video-level album lock, Frame 0 preservation for non-cover openings, and deferred tabletop raw fallbacks (`31/31` unit tests).
 
 - Fridge art & loose keepsake video mode: `photo-cropper.js` auto-detects white/ivory kids' drawings and recipe cards on darker tables (closing marker outlines so drawings stay whole), skips edge-clipped pan frames, deduplicates repeated crops across video pans, and exposes a **What's in this video?** selector (`Auto-detect`, `Photo album pages`, `Fridge art & recipe cards`).
 - Color-matched hardcovers (`isLikelyCover` guard), inline renaming & in-viewer editing: samples the center of real book covers (falling back to your Classic cover when no cover is shown), cleans up raw camera filenames (`PXL_...`), lets you **✎ Rename** inline, and adds in-viewer **Crop / Split**, **Retake / Replace**, and **Delete photo** with Undo.

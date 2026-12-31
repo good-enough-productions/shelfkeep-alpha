@@ -147,6 +147,19 @@ Real-user feedback highlighted that video uploads still felt like *"looking at p
 | No physical book cover at `t = 0` caused washed-out grey `Matched hardcover` | Added `isLikelyCover` guard on `sampleCoverTheme()` so non-cover openings default cleanly to the chosen Classic cover. | `photo-cropper.js`, `app.js`, `tests/photo-cropper.test.js` | Shipped in v1.6.0 |
 | Unreadable `Check blur` badge, cropped curation thumbnails & mismatched index `Page N` labels | Fixed `.curation-meta .blur-pill { color: #2b1e04; }`, `.curation-card img { object-fit: contain; }`, and switched auto-cropped `pageLabel` to `Captured at Ts`. | `styles.css`, `app.js` | Shipped in v1.6.0 |
 
+## 3G. 6-Video Drive Benchmark & Fridge-Art Export Audit (v1.6.0 → v1.7.0)
+
+| Root Cause | v1.7.0 Fix Implemented | Files Changed | Status |
+| :--- | :--- | :--- | :--- |
+| Strategy L hijacked real vintage photo-album spreads (`042705194`, `043249606`, `043555854`) by matching blank cream margins | Added `findBinderSpine()` (bright-page probe on both sides, `peakFrac >= 0.80`), `perimeterTableFrac >= 0.35`, `hasSheetContent()`, and video-level `effectiveContentType = "album"` lock when `coverTheme.isLikelyCover` is true. | `photo-cropper.js`, `app.js`, `tests/photo-cropper.test.js` | Shipped in v1.7.0 |
+| Shadowed white drawings missed & dense coloring pages split/dropped (dumping raw `1472×828` tabletop frames into exported HTML) | Added `estimateTabletopColor()` warm-pool median, chroma+luma shadow-tolerant paper mask, border-seeded BFS enclosed-hole fill (no outward `morphClose` across oak gaps), wood-valley splitter, and deferred raw tabletop fallbacks. | `photo-cropper.js`, `app.js`, `tests/photo-cropper.test.js` | Shipped in v1.7.0 |
+| Opening drawing/page at Frame 0 dropped even without a physical book cover | Changed `app.js` to keep `candidates[0]` whenever `coverTheme.isLikelyCover` is false. | `app.js` | Shipped in v1.7.0 |
+| Metallic binder rings & yellowed magnetic-page edges fused onto prints; tight corner prints dropped | Added `suppressBinderSpine()`, yellowed-adhesive guard (`sats > 0.36 \|\| (sats > 0.24 && luma < p80 - 10)`), corner-print recovery (`touchesEdges === 2`, `fill >= 0.62`), and conditional low-fill cluster splitting. | `photo-cropper.js`, `tests/photo-cropper.test.js` | Shipped in v1.7.0 |
+
+**Verified Results:** `31/31` unit tests pass, `0` syntax errors; real Chrome E2E exported `9` crops (`183441451`, `756 KB`) and `7` crops (`183602397`, `1007 KB`) with `0` raw fallbacks, `0` console/page errors, `0` external network requests; Gemini API (`gemini-3.5-flash-lite`) visual sign-off: `9.5/10`, `SHIP_V170`.
+
+**Known Follow-Up for v1.8.0:** A few near-duplicate drawings across panning frames slipped past `meanFrameDifference < 0.085` (1 in `183441451`, 2 in `183602397`), removable in 1 click inside the viewer; future work: illumination-normalized perceptual-hash dedupe, multi-photo album boundary snapping, and portrait-filmed album auto-orientation.
+
 ---
 
 ## 4. Pre-Launch SEO Flip Checklist

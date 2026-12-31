@@ -1,6 +1,6 @@
 # ShelfKeep — Full Project Dossier (Strategic, Technical & Research Brief)
 
-**Updated:** 2026-12-31 | **Current Public Release:** ShelfKeep Public Beta v1.6.0 | **Studio:** Good Enough Productions
+**Updated:** 2026-12-31 | **Current Public Release:** ShelfKeep Public Beta v1.7.0 | **Studio:** Good Enough Productions
 
 ---
 

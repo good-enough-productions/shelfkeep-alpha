@@ -5,6 +5,7 @@ import {
   cropNormalizedBox,
   detectPrintBoxes,
   isBlankAlbumPage,
+  isLikelyTabletopFrame,
   sampleCoverTheme,
 } from "../photo-cropper.js";
 
@@ -171,4 +172,74 @@ test("cropNormalizedBox clamps safely and enforces minPixels", () => {
   assert.deepEqual(clamped, { sx: 800, sy: 640, sw: 200, sh: 160 });
 
   assert.equal(cropNormalizedBox(1000, 800, { x: 0.1, y: 0.1, w: 0.05, h: 0.05 }, 140), null);
+});
+
+test("detectPrintBoxes captures shadowed white drawings on warm oak without merging narrow wood gaps", () => {
+  const w = 320;
+  const h = 200;
+  const buf = makeCanvasBuffer(w, h, 134, 96, 52); // warm oak tabletop
+  // Sheet 1: shadowed neutral white paper (luma ~155, well below litPaperThresh ~196) with thick black outline + caption
+  fillRect(buf, w, h, 28, 22, 108, 156, 158, 156, 152);
+  fillRect(buf, w, h, 46, 54, 72, 4, 20, 20, 20);
+  fillRect(buf, w, h, 46, 128, 72, 4, 20, 20, 20);
+  // 2px oak wood gap at x=136..137 (must NOT be bridged!)
+  // Sheet 2: lit white drawing right next to Sheet 1
+  fillRect(buf, w, h, 138, 22, 118, 156, 232, 230, 224);
+  fillRect(buf, w, h, 160, 72, 74, 4, 28, 28, 28);
+
+  assert.equal(isLikelyTabletopFrame(buf, w, h), true);
+  const autoBoxes = detectPrintBoxes(buf, w, h, { contentType: "auto" });
+  assert.equal(autoBoxes.length, 2, `Expected 2 separate sheets across 2px wood gap, got ${JSON.stringify(autoBoxes)}`);
+  assert.ok(autoBoxes[0].h > 0.72, `Shadowed sheet must stay whole, got h=${autoBoxes[0].h}`);
+  assert.ok(autoBoxes[1].h > 0.72, `Lit sheet must stay whole, got h=${autoBoxes[1].h}`);
+});
+
+test("detectPrintBoxes keeps dense black-line coloring sheets intact without splitting on ink strokes", () => {
+  const w = 280;
+  const h = 220;
+  const buf = makeCanvasBuffer(w, h, 124, 86, 48); // oak wood
+  // Tall single sheet touching bottom border with heavy interior black coloring outline
+  fillRect(buf, w, h, 72, 14, 136, 198, 238, 236, 230);
+  for (let y = 34; y < 146; y += 10) {
+    fillRect(buf, w, h, 92, y, 96, 3, 22, 22, 22);
+  }
+  fillRect(buf, w, h, 108, 172, 64, 5, 18, 18, 18); // word "bell"
+
+  const boxes = detectPrintBoxes(buf, w, h, { contentType: "auto" });
+  assert.equal(boxes.length, 1, `Coloring sheet must stay 1 whole box, got ${JSON.stringify(boxes)}`);
+  assert.ok(boxes[0].h > 0.80, `Expected full height including word below outline, got h=${boxes[0].h}`);
+});
+
+test("detectPrintBoxes does not hijack album spreads with a binder spine and blank margin", () => {
+  const w = 360;
+  const h = 202;
+  const buf = makeCanvasBuffer(w, h, 92, 62, 36); // oak border
+  fillRect(buf, w, h, 24, 0, 312, 202, 230, 224, 206); // cream spread
+  // Realistic vertical gray/metallic binder spine
+  fillRect(buf, w, h, 152, 0, 12, 202, 118, 116, 112);
+  // Two mounted prints on left page, right page mostly blank cream margin
+  fillTexturedPhoto(buf, w, h, 42, 20, 96, 70, 68, 92, 124);
+  fillTexturedPhoto(buf, w, h, 42, 106, 96, 70, 122, 74, 62);
+  // One print on right page
+  fillTexturedPhoto(buf, w, h, 184, 34, 118, 86, 60, 108, 84);
+
+  const boxes = detectPrintBoxes(buf, w, h, { contentType: "auto" });
+  assert.equal(boxes.length, 3, `Expected 3 real prints without blank-margin hijack, got ${JSON.stringify(boxes)}`);
+  assert.ok(boxes.every((b) => b.w < 0.45), `No box should swallow the blank page margin: ${JSON.stringify(boxes)}`);
+});
+
+test("detectPrintBoxes ignores yellowed magnetic-page border and recovers tight corner prints", () => {
+  const w = 360;
+  const h = 202;
+  const buf = makeCanvasBuffer(w, h, 226, 220, 204); // cream magnetic page
+  // Bright yellowed adhesive edge (high luma ~198, moderate sat ~0.30)
+  fillRect(buf, w, h, 0, 0, 360, 14, 214, 194, 152);
+  // Regular interior print
+  fillTexturedPhoto(buf, w, h, 36, 48, 110, 90, 62, 96, 128);
+  // Tight-zoomed corner print touching top & right frame edges (edges=2, high fill, detailed)
+  fillTexturedPhoto(buf, w, h, 240, 0, 120, 96, 118, 72, 60);
+
+  const boxes = detectPrintBoxes(buf, w, h, { contentType: "album" });
+  assert.equal(boxes.length, 2, `Expected interior + corner print without yellowed edge, got ${JSON.stringify(boxes)}`);
+  assert.ok(boxes.some((b) => b.x > 0.6 && b.y < 0.09), `Corner print should be recovered: ${JSON.stringify(boxes)}`);
 });
