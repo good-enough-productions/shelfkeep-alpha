@@ -42,7 +42,7 @@
     "creator": { "@type": "Organization", "name": "Good Enough Productions" }
   }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=1.1.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.2.0" />
 </head>
 <body>
   <header class="site-header">
@@ -121,6 +121,7 @@
           <label class="tier-option">
             <input type="radio" name="album-tier" value="replica" checked />
             <span class="tier-radio" aria-hidden="true"></span>
+            <span class="tier-preview tier-preview-replica" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
             <span>
               <strong>Close-enough replica</strong>
               <small>Free. Loose photos are mounted into your chosen (or surprise) album template.</small>
@@ -130,6 +131,7 @@
           <label class="tier-option">
             <input type="radio" name="album-tier" value="twin" />
             <span class="tier-radio" aria-hidden="true"></span>
+            <span class="tier-preview tier-preview-twin" aria-hidden="true"><i></i></span>
             <span>
               <strong>True-twin preview</strong>
               <small>Alpha preview of the paid service (est. $49-$149/album, ~3-5 business days). Your exact page images stay in order.</small>
@@ -145,7 +147,7 @@
           </label>
           <label class="field">
             <span>Replica template</span>
-            <select id="template-select" name="template">
+            <select id="template-select" name="template" title="Choose a cover and paper theme for the album (or let ShelfKeep surprise you)">
               <option value="auto">Surprise me (recommended)</option>
               <option value="garden">Garden cloth</option>
               <option value="heritage">Heritage leather</option>
@@ -191,6 +193,8 @@
               <button class="button button-secondary" id="choose-video" type="button" title="Pick an MP4, WebM, or browser-readable MOV album video">Choose video</button>
             </div>
           </div>
+          <p class="video-cloud-tip">Video in Google Photos or iCloud? Download the MP4 to your device first &mdash; ShelfKeep never connects to cloud accounts.</p>
+          <p id="video-preflight" class="video-preflight" role="status" aria-live="polite" hidden></p>
         </div>
 
         <details class="limits-guide">
@@ -235,11 +239,12 @@
       <div class="workspace-heading">
         <div>
           <p id="album-eyebrow" class="eyebrow">Close-enough replica</p>
-          <h2 id="album-heading">Your digital album</h2>
+          <h2 id="album-heading" tabindex="-1">Your digital album</h2>
           <p id="album-subheading" class="section-copy"></p>
         </div>
         <div class="workspace-actions">
-          <button id="download-album" class="button button-secondary" type="button" title="Download a single self-contained HTML album file with your photos embedded">Download offline album</button>
+          <select id="workspace-template" class="workspace-template" aria-label="Switch album theme" title="Switch the cover and paper theme of this album immediately"><option value="garden">Garden cloth</option><option value="heritage">Heritage leather</option><option value="midnight">Midnight linen</option></select>
+<button id="download-album" class="button button-secondary" type="button" title="Download a single self-contained HTML album file with your photos embedded">Download offline album</button>
           <button id="clear-album" class="button button-quiet" type="button" title="Clear this album from memory and browser storage so you can start over">Start over</button>
         </div>
       </div>
@@ -272,7 +277,8 @@
       </div>
       <p id="album-hint" class="album-hint">Use the arrow keys or the controls above to turn pages. Click a photo to add its story.</p>
 
-      <details class="album-index" id="album-index" open>
+      <details id="frame-curation" class="frame-curation" hidden><summary title="Review extracted frames or photos, remove blurry shots, or choose a different cover">Review frames &amp; remove blurry shots (<span id="curation-count">0</span>)</summary><div class="curation-bar"><span id="curation-hint">Remove blurry or duplicate shots before exporting, or pick any frame as the cover.</span><button id="undo-remove-frame" type="button" class="nav-button" hidden title="Restore the last removed frame or photo">Undo last removal</button></div><div id="frame-curation-list" class="curation-grid"></div></details>
+<details class="album-index" id="album-index" open>
         <summary title="Show or hide the thumbnail index and saved notes for every photo">Album index and photo notes</summary>
         <div id="album-index-list" class="album-index-list"></div>
       </details>
@@ -339,6 +345,10 @@
             <summary title="Explain how browser security blocks uploads from this tab">How privacy is enforced (connect-src 'none')</summary>
             <p>This page ships with a browser-enforced rule, connect-src 'none', that blocks it from making any network request such as uploads or fetches. Even a bug could not send your photos out. To check, open DevTools, go to the Network tab, build an album, and confirm 0 outgoing requests after the page loads.</p>
           </details>
+          <details class="studio-about">
+            <summary title="Read who builds ShelfKeep and why it stays local-first">About Good Enough Productions</summary>
+            <p>ShelfKeep is built independently by Danny at Good Enough Productions to help families preserve physical keepsakes privately &mdash; without recurring cloud subscriptions or locking memories inside someone else's app.</p>
+          </details>
         </div>
         <div class="alpha-note-actions">
           <button id="open-inquiry-dialog" class="button button-primary" type="button" title="Open a simple request form with no GitHub account required">Request a true twin or restoration</button>
@@ -349,7 +359,7 @@
   </main>
 
   <footer class="site-footer">
-    <span>ShelfKeep Public Alpha v1.1.0 - Built by Good Enough Productions</span>
+    <span>ShelfKeep Public Alpha v1.2.0 - Built by Good Enough Productions</span>
     <span>Browser-enforced connect-src 'none' CSP - your photos never leave this tab.</span>
     <nav class="footer-links" aria-label="Footer links">
       <a href="./readme.html" title="Read the plain-English guide to ShelfKeep">Plain-English Guide</a>
@@ -362,7 +372,7 @@
     <h2 id="inquiry-heading">Request a true twin or restoration</h2>
     <label class="field">
       <span>Service</span>
-      <select id="inquiry-service">
+      <select id="inquiry-service" title="Choose the ShelfKeep service you would like to inquire about">
         <option>True physical twin (est. $49-$149/album)</option>
         <option>Photo restoration (est. $5-$12/photo)</option>
         <option>Both true twin + restoration</option>
@@ -376,6 +386,8 @@
       <span>Notes</span>
       <textarea id="inquiry-notes" rows="3" maxlength="800"></textarea>
     </label>
+    <label class="field"><span>How did you hear about ShelfKeep? (optional)</span><select id="inquiry-source" title="Optional: tell us how you found ShelfKeep"><option value="">Skip</option><option value="Shared offline album">Family or friend shared an album</option><option value="Reddit">Reddit</option><option value="Pinterest">Pinterest</option><option value="Search">Web search</option><option value="Other">Other</option></select></label>
+    <div class="inquiry-privacy-box"><strong>How paid service privacy works</strong><p>This request never uploads photos. If you choose to proceed by email, you receive a private 1-on-1 transfer link, and working originals are deleted within 14 days of approval (or immediately on request). Please do not post private family info on public GitHub Issues.</p></div>
     <label class="field">
       <span>Your request message</span>
       <textarea id="inquiry-preview" rows="6" readonly></textarea>
@@ -383,7 +395,6 @@
     <div class="inquiry-actions">
       <button id="copy-inquiry" class="button button-primary" type="button" title="Copy this request message to your clipboard">Copy request message</button>
       <a id="mailto-inquiry" class="button button-secondary" href="mailto:" title="Open a draft email with this request message">Open email draft</a>
-      <a id="github-inquiry" class="button button-secondary" href="https://github.com/good-enough-productions/shelfkeep-alpha/issues/new" target="_blank" rel="noreferrer" title="Submit this request as a GitHub Issue">Or submit via GitHub Issue</a>
     </div>
   </dialog>
 
@@ -418,6 +429,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=1.1.0"></script>
+  <script type="module" src="./app.js?v=1.2.0"></script>
 </body>
 </html>

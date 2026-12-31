@@ -4,14 +4,17 @@ ShelfKeep turns local photos or a page-flip video into an interactive digital ph
 
 ## Public alpha scope
 
-What works in v1.1.0 (see `CHANGELOG.md`):
+What works in v1.2.0 (see `CHANGELOG.md`):
 
-- Sample mode: try 6 synthetic keepsakes with zero upload, without overwriting a saved album.
+- Sample mode: try 6 synthetic keepsakes with zero upload, respecting your selected tier and template without ever overwriting or clearing a saved album.
+- Video pre-flight & frame curation: shows duration, sample spacing, Google Photos/iCloud download tip, mobile size guidance, blur flags, **Set cover**, **Remove**, and **Undo last removal**.
+- Reading-position preservation across **Double page**, **Single page**, and **Photo by photo** (both in-app and in exported offline HTML albums), live theme switcher, auto-scroll, and CSS fullscreen fallback.
 - Before/after restoration slider using a 100% synthetic demo image pair.
-- Inquiry dialog for true-twin/restoration requests (copy message, email draft, or GitHub Issue) - no account needed.
-- WCAG AA text contrast and 44px mobile tap targets.
+- Private inquiry dialog (copy message or email draft—no public GitHub posting, 14-day retention policy, optional attribution).
+- WCAG AA text contrast, 44px mobile tap targets, and privacy-first colophon in exported offline HTML albums.
 - Plain-English guide at `readme.html`.
-- Audit and planning docs: `docs/AUDIT_AND_FEEDBACK_LOG.md` and `docs/PROJECT_DOSSIER.md`.
+- Roadmap backlog tracked as GitHub Issues (`#1`–`#7`) on `good-enough-productions/shelfkeep-alpha`.
+- Audit and research docs: `docs/AUDIT_AND_FEEDBACK_LOG.md`, `docs/PROJECT_DOSSIER.md`, and `docs/GNB_RESEARCH_SYNTHESIS.md`.
 
 - Select loose photos, a browser-readable image folder, or an MP4/WebM/MOV album video.
 - Normalize photos locally, sort folders naturally, and sample distinct/stable video frames.

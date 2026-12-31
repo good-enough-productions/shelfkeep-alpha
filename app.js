@@ -6,6 +6,8 @@ import {
   chooseTemplate,
   escapeHtml,
   formatBytes,
+  formatVideoPreflight,
+  mapPositionAcrossModes,
   meanFrameDifference,
   sampleFrameTimes,
   searchItems,
@@ -16,7 +18,7 @@ import {
 import { buildPortableAlbumDocument } from "./portable-export.js";
 import { createSampleAlbumBlobs } from "./sample-album.js";
 
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 const DB_NAME = "shelfkeep-public-alpha";
 const DB_STORE = "albums";
 const MAX_VIDEO_BYTES = 1.5 * 1024 ** 3;
@@ -39,6 +41,8 @@ const state = {
   objectUrls: new Set(),
   remember: true,
   previousRemember: null,
+  lastRemoved: null,
+  lastDialogTrigger: null,
   busy: false,
 };
 
@@ -106,7 +110,13 @@ const elements = {
   inquiryPreview: document.getElementById("inquiry-preview"),
   copyInquiry: document.getElementById("copy-inquiry"),
   mailtoInquiry: document.getElementById("mailto-inquiry"),
-  githubInquiry: document.getElementById("github-inquiry"),
+  inquirySource: document.getElementById("inquiry-source"),
+  workspaceTemplate: document.getElementById("workspace-template"),
+  videoPreflight: document.getElementById("video-preflight"),
+  frameCuration: document.getElementById("frame-curation"),
+  curationCount: document.getElementById("curation-count"),
+  curationList: document.getElementById("frame-curation-list"),
+  undoRemoveFrame: document.getElementById("undo-remove-frame"),
 };
 
 function yieldToMain() {
@@ -233,16 +243,59 @@ function updatePhotoSelection(files) {
   if (!elements.title.value.trim()) elements.title.value = inferTitle(accepted);
 }
 
+function updateVideoPreflight(file) {
+  if (!elements.videoPreflight) return;
+  if (!file) {
+    elements.videoPreflight.textContent = "";
+    elements.videoPreflight.classList.remove("is-warning");
+    elements.videoPreflight.hidden = true;
+    return;
+  }
+  const probeUrl = URL.createObjectURL(file);
+  const probe = document.createElement("video");
+  probe.preload = "metadata";
+  probe.muted = true;
+  elements.videoPreflight.textContent = `Checking ${file.name} (${formatBytes(file.size)}) locally...`;
+  elements.videoPreflight.classList.remove("is-warning");
+  elements.videoPreflight.hidden = false;
+  const cleanup = () => {
+    probe.removeAttribute("src");
+    probe.load();
+    URL.revokeObjectURL(probeUrl);
+  };
+  const metadataPromise = waitForMediaEvent(probe, "loadedmetadata", 10000, "Reading video length");
+  probe.src = probeUrl;
+  probe.load();
+  metadataPromise
+    .then(() => {
+      if (state.selection.video !== file) return;
+      const info = formatVideoPreflight(probe.duration, file.size, MAX_VIDEO_SAMPLES);
+      const base = `Detected ${info.durationLabel} video — ShelfKeep will sample up to ${info.sampleCount} frames (~1 every ${info.spacingSeconds}s).`;
+      elements.videoPreflight.textContent = info.warning ? `${base} ${info.warning}` : base;
+      elements.videoPreflight.classList.toggle("is-warning", Boolean(info.warning));
+      elements.videoPreflight.hidden = false;
+    })
+    .catch(() => {
+      if (state.selection.video !== file) return;
+      elements.videoPreflight.textContent = "Could not preview video length before building (try an H.264 MP4 or WebM if Chrome cannot decode this file).";
+      elements.videoPreflight.classList.add("is-warning");
+      elements.videoPreflight.hidden = false;
+    })
+    .finally(cleanup);
+}
+
 function updateVideoSelection(files) {
   const file = Array.from(files || [])[0];
   if (!file || !isSupportedVideo(file)) {
     state.selection.video = null;
+    updateVideoPreflight(null);
     elements.videoSelectionCopy.textContent = "MP4, WebM, or a browser-readable MOV. Start on the cover and pause on each page; ShelfKeep samples locally.";
     if (file) showFormError("Choose an MP4, WebM, or browser-readable MOV video.");
     return;
   }
   if (file.size > MAX_VIDEO_BYTES) {
     state.selection.video = null;
+    updateVideoPreflight(null);
     showFormError(`That video is ${formatBytes(file.size)}. The alpha limit is 1.5 GB.`);
     return;
   }
@@ -250,6 +303,7 @@ function updateVideoSelection(files) {
   elements.videoSelectionCopy.textContent = `${file.name} selected - ${formatBytes(file.size)}.`;
   if (!elements.title.value.trim()) elements.title.value = inferTitle([file]);
   showFormError("");
+  updateVideoPreflight(file);
 }
 
 function updateTierUi() {
@@ -350,6 +404,26 @@ async function captureVideoFrame(video, canvas, signatureCanvas, seconds) {
   return captureSignature(canvas, signatureCanvas);
 }
 
+function signatureSharpness(signature, width = 24, height = 16) {
+  if (!signature || signature.length < width * height) return 0;
+  let total = 0;
+  let count = 0;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const idx = y * width + x;
+      if (x + 1 < width) {
+        total += Math.abs(signature[idx] - signature[idx + 1]);
+        count += 1;
+      }
+      if (y + 1 < height) {
+        total += Math.abs(signature[idx] - signature[idx + width]);
+        count += 1;
+      }
+    }
+  }
+  return count ? total / count / 255 : 0;
+}
+
 async function extractVideoAlbum(file) {
   const objectUrl = URL.createObjectURL(file);
   const video = document.createElement("video");
@@ -394,12 +468,31 @@ async function extractVideoAlbum(file) {
         7 + (index / times.length) * 80,
       );
 
-      const firstSignature = await captureVideoFrame(video, canvas, signatureCanvas, time);
-      const secondTime = Math.min(video.duration - 0.03, time + 0.18);
-      const secondSignature = secondTime > time
+      let sampleTime = time;
+      let firstSignature = await captureVideoFrame(video, canvas, signatureCanvas, sampleTime);
+      let secondTime = Math.min(video.duration - 0.03, sampleTime + 0.18);
+      let secondSignature = secondTime > sampleTime
         ? await captureVideoFrame(video, canvas, signatureCanvas, secondTime)
         : firstSignature;
-      const motion = meanFrameDifference(firstSignature, secondSignature);
+      let motion = meanFrameDifference(firstSignature, secondSignature);
+      if (motion >= 0.085 && sampleTime + 0.55 < video.duration - 0.1) {
+        const retryTime = Math.min(video.duration - 0.25, sampleTime + 0.55);
+        const retryFirst = await captureVideoFrame(video, canvas, signatureCanvas, retryTime);
+        const retrySecondTime = Math.min(video.duration - 0.03, retryTime + 0.18);
+        const retrySecond = retrySecondTime > retryTime
+          ? await captureVideoFrame(video, canvas, signatureCanvas, retrySecondTime)
+          : retryFirst;
+        const retryMotion = meanFrameDifference(retryFirst, retrySecond);
+        if (retryMotion < motion) {
+          sampleTime = retryTime;
+          secondTime = retrySecondTime;
+          firstSignature = retryFirst;
+          secondSignature = retrySecond;
+          motion = retryMotion;
+        }
+      }
+      const sharpness = signatureSharpness(secondSignature);
+      const needsReview = motion >= 0.06 || sharpness < 0.025;
       const sceneChange = previousSignature ? meanFrameDifference(previousSignature, secondSignature) : 1;
       const stableEnough = motion < 0.085;
       const changedEnough = sceneChange > 0.017;
@@ -421,8 +514,11 @@ async function extractVideoAlbum(file) {
           title: `Video frame ${candidates.length + 1}`,
           caption: "",
           pageLabel: "Captured page",
-          sourceName: `${file.name} at ${time.toFixed(1)}s`,
-          timestamp: time,
+          sourceName: `${file.name} at ${sampleTime.toFixed(1)}s`,
+          timestamp: sampleTime,
+          motion,
+          sharpness,
+          needsReview,
           blob: await canvasBlob(canvas, "image/jpeg", 0.89),
           width: canvas.width,
           height: canvas.height,
@@ -434,8 +530,11 @@ async function extractVideoAlbum(file) {
           title: "Video frame 1",
           caption: "",
           pageLabel: "Captured page",
-          sourceName: `${file.name} at ${time.toFixed(1)}s`,
-          timestamp: time,
+          sourceName: `${file.name} at ${sampleTime.toFixed(1)}s`,
+          timestamp: sampleTime,
+          motion,
+          sharpness,
+          needsReview: true,
           blob: await canvasBlob(canvas, "image/jpeg", 0.89),
           width: canvas.width,
           height: canvas.height,
@@ -748,6 +847,7 @@ async function buildAlbum() {
         : null,
     };
 
+    state.lastRemoved = null;
     state.remember = elements.remember.checked;
     state.previousRemember = null;
     state.album = hydrateAlbum(album);
@@ -766,7 +866,7 @@ async function buildAlbum() {
     renderWorkspace();
     setProgress("Album ready. Open it below.", 100);
     showToast(`${items.length} ${album.layout === "mounted" ? "photos" : "pages"} added to ${title}.`);
-    elements.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToWorkspace();
     setTimeout(() => {
       if (!state.busy) elements.progress.hidden = true;
     }, 1800);
@@ -910,33 +1010,157 @@ function renderIndex() {
   `).join("");
 }
 
-function renderWorkspace() {
+function scrollToWorkspace() {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      elements.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+      elements.albumHeading?.focus({ preventScroll: true });
+    });
+  });
+}
+
+function updateAlbumSubheading() {
   const album = state.album;
-  if (!album) {
-    elements.workspace.hidden = true;
-    return;
-  }
+  if (!album) return;
   const template = TEMPLATES[album.templateId] || TEMPLATES.garden;
   const sourceCopy = album.sourceType === "sample"
     ? `${album.items.length} synthetic sample keepsakes`
     : album.sourceType === "video"
     ? `${album.items.length} page${album.items.length === 1 ? "" : "s"} sampled in this browser`
     : `${album.items.length} photo${album.items.length === 1 ? "" : "s"} assembled locally`;
+  elements.albumSubheading.textContent = `${sourceCopy}. ${template.name}. No files were uploaded.`;
+}
+
+function renderCuration() {
+  if (!elements.frameCuration || !elements.curationList || !elements.curationCount) return;
+  const items = state.album?.items || [];
+  if (!items.length) {
+    elements.frameCuration.hidden = true;
+    return;
+  }
+  elements.frameCuration.hidden = false;
+  elements.curationCount.textContent = String(items.length);
+  if (elements.undoRemoveFrame) {
+    elements.undoRemoveFrame.hidden = !state.lastRemoved;
+  }
+  const disableRemove = items.length <= 1;
+  elements.curationList.innerHTML = items.map((item, index) => `
+    <article class="curation-card">
+      <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+      <div class="curation-meta">
+        <strong>#${String(index + 1).padStart(2, "0")} - ${escapeHtml(item.title)}</strong>
+        <span>${escapeHtml(item.sourceName || item.pageLabel || "")}</span>
+        ${item.needsReview ? '<span class="blur-pill">Check blur</span>' : ""}
+      </div>
+      <div class="curation-actions">
+        <button type="button" class="nav-button" data-set-cover="${escapeHtml(item.id)}" title="Use ${escapeHtml(item.title)} as the album cover">Set cover</button>
+        <button type="button" class="nav-button" data-remove-item="${escapeHtml(item.id)}" ${disableRemove ? "disabled" : ""} title="Remove ${escapeHtml(item.title)} from this album">Remove</button>
+      </div>
+    </article>
+  `).join("");
+}
+
+async function removeCurationItem(itemId) {
+  const items = state.album?.items || [];
+  if (items.length <= 1) return;
+  const index = itemIndexById(itemId);
+  if (index < 0) return;
+  const [removed] = items.splice(index, 1);
+  state.lastRemoved = { item: removed, index };
+  state.album.updatedAt = new Date().toISOString();
+  const entries = buildViewEntries(state.album, state.mode);
+  state.position = Math.max(0, Math.min(state.position, entries.length - 1));
+  updateAlbumSubheading();
+  renderStage();
+  renderIndex();
+  renderCuration();
+  if (state.album.sourceType !== "sample") await persistOrNotify();
+  showToast("Removed frame. Use Undo last removal to bring it back.");
+}
+
+async function undoRemoveCurationItem() {
+  if (!state.album || !state.lastRemoved) return;
+  const { item, index } = state.lastRemoved;
+  const safeIndex = Math.max(0, Math.min(index, state.album.items.length));
+  state.album.items.splice(safeIndex, 0, item);
+  state.lastRemoved = null;
+  state.album.updatedAt = new Date().toISOString();
+  updateAlbumSubheading();
+  renderStage();
+  renderIndex();
+  renderCuration();
+  if (state.album.sourceType !== "sample") await persistOrNotify();
+  showToast(`Restored "${item.title}".`);
+}
+
+async function setCoverFromItem(itemId) {
+  const index = itemIndexById(itemId);
+  if (index < 0 || !state.album) return;
+  const item = state.album.items[index];
+  const oldCoverUrl = state.album.cover?.url;
+  const newUrl = item.blob ? URL.createObjectURL(item.blob) : item.url;
+  if (item.blob) state.objectUrls.add(newUrl);
+  state.album.cover = {
+    blob: item.blob,
+    width: item.width,
+    height: item.height,
+    title: `${state.album.title} cover`,
+    sourceName: item.sourceName,
+    url: newUrl,
+  };
+  if (oldCoverUrl && oldCoverUrl !== item.url && !state.album.items.some((it) => it.url === oldCoverUrl)) {
+    URL.revokeObjectURL(oldCoverUrl);
+    state.objectUrls.delete(oldCoverUrl);
+  }
+  state.album.updatedAt = new Date().toISOString();
+  renderStage();
+  if (state.album.sourceType !== "sample") await persistOrNotify();
+  showToast("Updated album cover.");
+}
+
+function renderWorkspace() {
+  const album = state.album;
+  if (!album) {
+    elements.workspace.hidden = true;
+    if (elements.frameCuration) elements.frameCuration.hidden = true;
+    return;
+  }
   elements.workspace.hidden = false;
   elements.albumEyebrow.textContent = album.tier === "twin" ? "True-twin alpha preview" : "Close-enough replica";
   elements.albumHeading.textContent = album.title;
-  elements.albumSubheading.textContent = `${sourceCopy}. ${template.name}. No files were uploaded.`;
+  if (elements.workspaceTemplate) {
+    elements.workspaceTemplate.value = TEMPLATES[album.templateId] ? album.templateId : "garden";
+  }
+  updateAlbumSubheading();
   elements.search.value = "";
   elements.searchResults.hidden = true;
+  if (elements.frameCuration) {
+    elements.frameCuration.open = album.sourceType === "video";
+  }
   renderStage();
   renderIndex();
+  renderCuration();
+}
+
+function ensureStageVisible() {
+  const toolbar = document.querySelector(".album-toolbar");
+  const stageShell = document.getElementById("album-stage-shell");
+  if (!toolbar || !stageShell) return;
+  const tbRect = toolbar.getBoundingClientRect();
+  const stageRect = stageShell.getBoundingClientRect();
+  if (stageRect.top < tbRect.bottom + 8) {
+    const delta = stageRect.top - (tbRect.bottom + 14);
+    window.scrollBy({ top: delta, behavior: "smooth" });
+  }
 }
 
 function setMode(mode) {
   if (!state.album || !["double", "single", "photo"].includes(mode)) return;
+  const nextPos = mapPositionAcrossModes(state.album, state.mode, state.position, mode);
   state.mode = mode;
-  state.position = 0;
+  state.position = nextPos;
   renderStage();
+  ensureStageVisible();
 }
 
 function stepPage(amount) {
@@ -946,6 +1170,7 @@ function stepPage(amount) {
   if (next !== state.position) {
     state.position = next;
     renderStage();
+    ensureStageVisible();
   }
 }
 
@@ -958,7 +1183,10 @@ function openPhoto(itemId) {
   if (index < 0) return;
   state.lightboxIndex = index;
   renderPhotoDialog();
-  if (!elements.dialog.open) elements.dialog.showModal();
+  if (!elements.dialog.open) {
+    state.lastDialogTrigger = document.activeElement;
+    elements.dialog.showModal();
+  }
 }
 
 function renderPhotoDialog() {
@@ -1109,18 +1337,33 @@ async function exportPortableAlbum() {
 }
 
 async function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement) {
+  if (document.fullscreenElement) {
+    try {
       await document.exitFullscreen();
-    } else if (elements.workspace.requestFullscreen) {
-      await elements.workspace.requestFullscreen();
-    } else {
-      elements.workspace.classList.toggle("is-fullscreen");
-      document.body.classList.toggle("album-fullscreen", elements.workspace.classList.contains("is-fullscreen"));
+    } catch {
+      // Ignore exit errors and sync label below.
     }
-  } catch (error) {
-    showToast(`Full-screen mode was not available: ${error.message}`, 5000);
+    updateFullscreenLabel();
+    return;
   }
+  if (elements.workspace.classList.contains("is-fullscreen")) {
+    elements.workspace.classList.remove("is-fullscreen");
+    document.body.classList.remove("album-fullscreen");
+    updateFullscreenLabel();
+    return;
+  }
+  if (elements.workspace.requestFullscreen) {
+    try {
+      await elements.workspace.requestFullscreen();
+    } catch {
+      // Fall back to CSS overlay fullscreen below.
+    }
+  }
+  if (!document.fullscreenElement) {
+    elements.workspace.classList.add("is-fullscreen");
+    document.body.classList.add("album-fullscreen");
+  }
+  updateFullscreenLabel();
 }
 
 function updateFullscreenLabel() {
@@ -1138,6 +1381,7 @@ async function resetAlbum() {
   revokeAlbumUrls();
   state.album = null;
   state.position = 0;
+  state.lastRemoved = null;
   if (isSample && state.previousRemember !== null) {
     state.remember = state.previousRemember;
     elements.remember.checked = state.previousRemember;
@@ -1146,6 +1390,7 @@ async function resetAlbum() {
     state.remember = elements.remember.checked;
   }
   elements.workspace.hidden = true;
+  if (elements.frameCuration) elements.frameCuration.hidden = true;
   elements.stage.innerHTML = "";
   if (!isSample) {
     try {
@@ -1165,19 +1410,22 @@ async function loadSampleAlbum() {
     setProgress("Drawing 6 synthetic keepsakes locally...", 15);
     await yieldToMain();
     const sample = await createSampleAlbumBlobs();
+    const tier = tierValue();
+    const templateId = chooseTemplate(elements.template.value);
     const album = {
       id: createId("album"),
       title: sample.title,
-      tier: "replica",
-      layout: "mounted",
+      tier,
+      layout: tier === "twin" ? "page-scan" : "mounted",
       sourceType: "sample",
-      templateId: sample.templateId || "garden",
+      templateId,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       cover: sample.cover,
       items: sample.items,
       videoStats: null,
     };
+    state.lastRemoved = null;
     // Never persist samples or overwrite the user's real saved album/preference.
     if (state.previousRemember === null) {
       state.previousRemember = elements.remember.checked;
@@ -1188,8 +1436,8 @@ async function loadSampleAlbum() {
     state.position = 0;
     renderWorkspace();
     setProgress("Sample album ready.", 100);
-    showToast("Loaded 6 synthetic sample keepsakes (your saved album was not touched).");
-    elements.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+    showToast(`Loaded 6 synthetic sample keepsakes (${TEMPLATES[templateId].name}; your saved album was not touched).`);
+    scrollToWorkspace();
     setTimeout(() => setProgress("", 0, false), 1800);
   } catch (error) {
     showFormError(`The sample album could not be drawn: ${error.message}`);
@@ -1203,22 +1451,21 @@ function updateInquiryPreview() {
   const service = elements.inquiryService?.value || "Photo restoration";
   const count = String(elements.inquiryCount?.value || "").trim() || "not sure yet";
   const notes = String(elements.inquiryNotes?.value || "").trim() || "None yet.";
+  const source = String(elements.inquirySource?.value || "").trim();
   const subject = `ShelfKeep request: ${service}`;
-  const body = [
+  const lines = [
     "Hello,",
     "",
     `I would like help with: ${service}.`,
     `Approximate number of photos or pages: ${count}.`,
     `Anything else you should know: ${notes}`,
-    "",
-    "Please tell me what you need from me and what it would cost. Thank you!",
-  ].join("\n");
+  ];
+  if (source) lines.push(`How I heard about ShelfKeep: ${source}.`);
+  lines.push("", "Please tell me what you need from me and what it would cost. Thank you!");
+  const body = lines.join("\n");
   if (elements.inquiryPreview) elements.inquiryPreview.value = body;
   if (elements.mailtoInquiry) {
     elements.mailtoInquiry.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }
-  if (elements.githubInquiry) {
-    elements.githubInquiry.href = `https://github.com/good-enough-productions/shelfkeep-alpha/issues/new?title=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 }
 
@@ -1250,6 +1497,7 @@ function bindEvents() {
     elements.restoreCompare?.style.setProperty("--split", `${elements.restoreSlider.value}%`);
   });
   elements.openInquiry?.addEventListener("click", () => {
+    state.lastDialogTrigger = document.activeElement;
     updateInquiryPreview();
     elements.inquiryDialog?.showModal();
   });
@@ -1257,10 +1505,37 @@ function bindEvents() {
   elements.inquiryDialog?.addEventListener("click", (event) => {
     if (event.target === elements.inquiryDialog) elements.inquiryDialog.close();
   });
-  for (const field of [elements.inquiryService, elements.inquiryCount, elements.inquiryNotes]) {
+  elements.inquiryDialog?.addEventListener("close", () => {
+    if (state.lastDialogTrigger?.isConnected) state.lastDialogTrigger.focus();
+  });
+  for (const field of [elements.inquiryService, elements.inquiryCount, elements.inquiryNotes, elements.inquirySource]) {
     field?.addEventListener("input", updateInquiryPreview);
     field?.addEventListener("change", updateInquiryPreview);
   }
+  elements.workspaceTemplate?.addEventListener("change", async () => {
+    if (!state.album) return;
+    const next = elements.workspaceTemplate.value;
+    if (!TEMPLATES[next]) return;
+    state.album.templateId = next;
+    state.album.updatedAt = new Date().toISOString();
+    updateAlbumSubheading();
+    renderStage();
+    if (state.album.sourceType !== "sample") await persistOrNotify();
+    showToast(`Switched theme to ${TEMPLATES[next].name}.`);
+  });
+  elements.curationList?.addEventListener("click", (event) => {
+    const rm = event.target.closest("[data-remove-item]");
+    if (rm && !rm.disabled) {
+      void removeCurationItem(rm.dataset.removeItem);
+      return;
+    }
+    const cv = event.target.closest("[data-set-cover]");
+    if (cv) void setCoverFromItem(cv.dataset.setCover);
+  });
+  elements.undoRemoveFrame?.addEventListener("click", () => void undoRemoveCurationItem());
+  elements.dialog?.addEventListener("close", () => {
+    if (state.lastDialogTrigger?.isConnected) state.lastDialogTrigger.focus();
+  });
   elements.copyInquiry?.addEventListener("click", () => void copyInquiry());
   bindDropzoneKeyboard(elements.photoDropzone, elements.photoFiles);
   bindDropzoneKeyboard(elements.videoDropzone, elements.videoFile);

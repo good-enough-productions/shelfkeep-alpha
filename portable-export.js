@@ -58,7 +58,8 @@ export function buildPortableAlbumDocument(album) {
     .scan,.photo{max-width:1080px;width:100%;text-align:center}.scan{padding:8px;border:7px solid var(--cover);background:var(--paper)}.scan img,.photo img{max-width:100%;max-height:70vh;object-fit:contain}.scan img{display:block;width:100%;background:#171412}.photo h2{margin:14px 0 4px;font:500 23px Georgia,serif}.photo p{margin:0;color:#d1c6b7}
     .results,.index{width:min(1120px,100%);margin:18px 0 0;padding:13px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:rgba(20,17,14,.55)}.results[hidden]{display:none}.results-grid,.index-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px;margin-top:10px}.result{overflow:hidden;padding:0;text-align:left}.result img{display:block;width:100%;height:96px;object-fit:cover}.result span{display:block;padding:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.index summary{cursor:pointer;font-family:Georgia,serif;font-size:16px;font-weight:600}.idx-item{padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#e4dbce;background:rgba(255,255,255,.04);font-size:11px;text-align:left}.idx-item strong,.idx-item span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.idx-item span{color:#aaa091;margin-top:3px}
     dialog{width:min(960px,calc(100vw - 24px));padding:0;border:1px solid rgba(255,255,255,.16);border-radius:12px;color:#f1e8dc;background:#211d19;box-shadow:0 28px 90px rgba(0,0,0,.7)}dialog::backdrop{background:rgba(8,7,6,.9)}.lb{padding:18px;text-align:center}.lb img{max-width:100%;max-height:70vh;object-fit:contain}.lb h2{margin:12px 0 4px;font:500 21px Georgia,serif}.lb p{color:#c8bdaf}.lb button{margin:4px}
-    footer{padding:18px;color:#938a7d;font-size:11px;text-align:center}
+    footer{padding:18px;color:#938a7d;font-size:11px;text-align:center}footer a{color:#e6c67e;text-decoration:underline}
+    body.is-fullscreen{overflow:hidden}.is-fullscreen{position:fixed;inset:0;z-index:90;background:var(--desk);overflow:auto}
     @media(max-width:780px){.nav{top:0}.book{grid-template-columns:1fr}.gutter{display:none}.page{min-height:440px}.page.left,.page.right{padding:22px;box-shadow:none}.page.right{border-top:8px solid var(--cover)}.controls{width:100%}.controls button{flex:1}header{position:relative}button,select,input{min-height:44px}}
   </style>
 </head>
@@ -87,7 +88,7 @@ export function buildPortableAlbumDocument(album) {
       <div id="index" class="index-list"></div>
     </details>
   </main>
-  <footer>Portable ShelfKeep album (made privately in your browser by Good Enough Productions). Photos are embedded in this file; share it only with people you trust.</footer>
+  <footer>Made privately with <a href="https://good-enough-productions.github.io/shelfkeep-alpha/" target="_blank" rel="noreferrer" title="Build your own private offline family album free">ShelfKeep</a> (Good Enough Productions) &mdash; build your own offline album free, zero uploads. Photos are embedded in this file; share it only with people you trust.</footer>
   <dialog id="lightbox"><div class="lb"><img id="lb-img" alt="" /><h2 id="lb-title"></h2><p id="lb-caption"></p><button id="lb-prev" title="Show the previous photo">&larr;</button><button id="lb-close" title="Close this photo and return to the album">Close</button><button id="lb-next" title="Show the next photo">&rarr;</button></div></dialog>
   <script id="album-data" type="application/json">${serialized}</script>
   <script>
@@ -155,7 +156,8 @@ export function buildPortableAlbumDocument(album) {
         const jump = document.getElementById("jump");
         jump.innerHTML = list.map((entry,index)=>'<option value="'+index+'">'+esc(entry.label)+'</option>').join("");
         jump.value = String(state.position);
-        document.getElementById("hint").textContent = current.label+" of "+list.length+" views | Use the arrow keys to turn pages.";
+        const endNote = state.position === list.length-1 && list.length > 1 ? " — End of album. Want to preserve your own photos or recipes privately? Try ShelfKeep free." : "";
+        document.getElementById("hint").textContent = current.label+" of "+list.length+" views | Use the arrow keys to turn pages."+endNote;
         document.querySelectorAll(".controls button[id^=m-]").forEach((button)=>button.classList.toggle("active",button.id==="m-"+state.mode));
       }
 
@@ -163,7 +165,17 @@ export function buildPortableAlbumDocument(album) {
         const next = Math.min(Math.max(state.position+amount,0),entries().length-1);
         if(next!==state.position){state.position=next;render();}
       }
-      function setMode(mode){state.mode=mode;state.position=0;render();}
+      function entriesFor(mode){const previous=state.mode;state.mode=mode;const list=entries();state.mode=previous;return list;}
+      function mapPosition(fromMode,fromPosition,toMode){
+        if(!album.items.length||fromPosition<=0)return 0;
+        const fromList=entriesFor(fromMode);
+        const current=fromList[Math.max(0,Math.min(fromPosition,fromList.length-1))];
+        const photoIndex=Number(current&&current.start!==undefined?current.start:0);
+        const toList=entriesFor(toMode);
+        for(let i=1;i<toList.length;i++){const entry=toList[i];if(photoIndex>=entry.start&&photoIndex<entry.start+(entry.items.length||1))return i;}
+        return Math.max(1,Math.min(toList.length-1,photoIndex+1));
+      }
+      function setMode(mode){state.position=mapPosition(state.mode,state.position,mode);state.mode=mode;render();}
       function openPhoto(index){state.lightboxIndex=index;renderLightbox();document.getElementById("lightbox").showModal();}
       function renderLightbox(){
         const item=album.items[state.lightboxIndex];
@@ -189,7 +201,19 @@ export function buildPortableAlbumDocument(album) {
       document.getElementById("next").onclick=()=>step(1);
       document.getElementById("jump").onchange=(event)=>{state.position=Number(event.target.value);render();};
       document.getElementById("search").oninput=(event)=>search(event.target.value);
-      document.getElementById("fullscreen").onclick=async()=>{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();}else{await document.exitFullscreen();}};
+      const fullscreenButton=document.getElementById("fullscreen");
+      const syncFullscreen=()=>{fullscreenButton.textContent=(document.fullscreenElement||document.body.classList.contains("is-fullscreen"))?"Exit full screen":"Full screen";};
+      const exitFullscreen=async()=>{document.body.classList.remove("is-fullscreen");if(document.fullscreenElement){try{await document.exitFullscreen();}catch(error){}}syncFullscreen();};
+      fullscreenButton.onclick=async()=>{
+        if(document.fullscreenElement||document.body.classList.contains("is-fullscreen")){await exitFullscreen();return;}
+        try{
+          if(!document.documentElement.requestFullscreen)throw new Error("unsupported");
+          await document.documentElement.requestFullscreen();
+        }catch(error){document.body.classList.add("is-fullscreen");}
+        syncFullscreen();
+      };
+      document.addEventListener("fullscreenchange",syncFullscreen);
+      document.addEventListener("keydown",(event)=>{if(event.key==="Escape"&&document.body.classList.contains("is-fullscreen"))exitFullscreen();});
       document.getElementById("lb-close").onclick=()=>document.getElementById("lightbox").close();
       document.getElementById("lb-prev").onclick=()=>lightboxStep(-1);
       document.getElementById("lb-next").onclick=()=>lightboxStep(1);

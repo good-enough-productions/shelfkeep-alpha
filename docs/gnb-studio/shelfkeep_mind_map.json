@@ -1,0 +1,194 @@
+{
+  "name": "ShelfKeep Project Dossier & Market Analysis",
+  "children": [
+    {
+      "name": "Technical Improvements",
+      "children": [
+        {
+          "name": "Browser-Local Privacy",
+          "children": [
+            {
+              "name": "Strict CSP: connect-src 'none'"
+            },
+            {
+              "name": "Local Processing: No server uploads or tracking"
+            },
+            {
+              "name": "IndexedDB Persistence: Local browser-only storage"
+            }
+          ]
+        },
+        {
+          "name": "Performance & Mobile Hardening",
+          "children": [
+            {
+              "name": "Memory Management: Explicit releaseCanvas buffers"
+            },
+            {
+              "name": "Event-Loop Yields: yieldToMain() between loops"
+            },
+            {
+              "name": "Low-Memory Caps: Device memory and batch limits"
+            }
+          ]
+        },
+        {
+          "name": "Media Extraction & Processing",
+          "children": [
+            {
+              "name": "Video Sampling: MP4, WebM, and MOV frame extraction"
+            },
+            {
+              "name": "Folder Handling: Natural file sorting and normalization"
+            },
+            {
+              "name": "Portable Export: Self-contained offline HTML artifact"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Competitor Landscape & Gaps",
+      "children": [
+        {
+          "name": "Commercial Mail-In Services",
+          "children": [
+            {
+              "name": "Legacybox: Kit pricing and mail-in workflows"
+            },
+            {
+              "name": "Capture: Per-image pricing with short cloud windows"
+            },
+            {
+              "name": "EverPresent: Manual lab indexing and high costs"
+            }
+          ]
+        },
+        {
+          "name": "Mobile Cloud Apps",
+          "children": [
+            {
+              "name": "Photomyne: Subscription lock-in and cloud accounts"
+            },
+            {
+              "name": "Heirloom: Front-and-back scan with AI captioning"
+            }
+          ]
+        },
+        {
+          "name": "Self-Hosted & Cloud Storage",
+          "children": [
+            {
+              "name": "Immich: Advanced local Docker media management"
+            },
+            {
+              "name": "Forever.com: Lifetime guarantee fund and high fees"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Adjacent Markets",
+      "children": [
+        {
+          "name": "Family Archiving Niches",
+          "children": [
+            {
+              "name": "Kids Artwork: Artkive-style archival books"
+            },
+            {
+              "name": "Recipe Preservation: Handwritten recipe card translation"
+            },
+            {
+              "name": "Genealogy: Family history and heirloom books"
+            }
+          ]
+        },
+        {
+          "name": "Broader Industry Sectors",
+          "children": [
+            {
+              "name": "Digital Photo Printing: Multi-billion dollar global market"
+            },
+            {
+              "name": "Image Recognition: Automated restoration and ML tools"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pricing Tiers & Business Model",
+      "children": [
+        {
+          "name": "Free Browser Wedge",
+          "children": [
+            {
+              "name": "Cost: $0 instant local preview"
+            },
+            {
+              "name": "Value: Privacy trust and portable HTML export"
+            }
+          ]
+        },
+        {
+          "name": "True Physical Twin",
+          "children": [
+            {
+              "name": "Cost: Est. $49–$149 per album"
+            },
+            {
+              "name": "Value: Human review and exact page composition"
+            }
+          ]
+        },
+        {
+          "name": "Photo Restoration Add-On",
+          "children": [
+            {
+              "name": "Cost: Est. $5–$12 per photo"
+            },
+            {
+              "name": "Value: Border cleanup, glare repair, and upscaling"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SEO & Marketing Channels",
+      "children": [
+        {
+          "name": "Search Engine Optimization",
+          "children": [
+            {
+              "name": "Foundations: Canonical tags and structured JSON-LD"
+            },
+            {
+              "name": "Directory Submissions: Building initial domain authority"
+            },
+            {
+              "name": "Long-Tail Keywords: Targeting niche archiving terms"
+            }
+          ]
+        },
+        {
+          "name": "Community & Growth Loops",
+          "children": [
+            {
+              "name": "Reddit SEO: Leveraging platform visibility in search"
+            },
+            {
+              "name": "Pinterest Strategy: High-ROI visual search discovery"
+            },
+            {
+              "name": "Viral Loops: Self-contained export sharing mechanics"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

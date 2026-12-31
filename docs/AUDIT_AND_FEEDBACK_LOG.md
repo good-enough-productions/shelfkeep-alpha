@@ -74,6 +74,25 @@ This table maps every finding from Source A (Audit) and Source B (Engineering) t
 
 ---
 
+## 3B. Live Browser Audit v1.1.0 → v1.2.0 (Source C)
+
+**Audit Doc:** `https://docs.google.com/document/d/11vVzYvqcOvnhWuGPIpVzT6DGtiZmMAhihxdIFzFsegU/edit` — **Overall Score: 7.1 / 10** (live test against `v1.1.0` with real `2:55` Google Photos album flip-through video workflow context).
+
+| Finding | v1.2.0 Fix Implemented | Files Changed | Status |
+| :--- | :--- | :--- | :--- |
+| Missing auto-scroll after sample load / build | Double-rAF `scrollToWorkspace()` focusing `#album-heading` (`tabindex="-1"`). | `app.js`, `index.html`, `styles.css` | Shipped in v1.2.0 |
+| Mode switch reset viewer back to Cover | Added `mapPositionAcrossModes()` in both `app.js` and `portable-export.js` inline script. | `album-core.js`, `app.js`, `portable-export.js`, `tests/album-core.test.js` | Shipped in v1.2.0 |
+| Sample mode ignored selected tier & template | Sample mode now reads `tierValue()` and `chooseTemplate(elements.template.value)`; added live `#workspace-template` theme switcher inside the viewer. | `app.js`, `index.html`, `styles.css` | Shipped in v1.2.0 |
+| Sticky toolbar overlap on album book | Added `scroll-margin-top: 76px`, tightened workspace spacing, and added `ensureStageVisible()` on page/mode navigation. | `styles.css`, `app.js` | Shipped in v1.2.0 |
+| Google Photos / iCloud video intake & pre-flight gap | Added inline cloud-download tip + `formatVideoPreflight()` duration/spacing/mobile-size status probe on selection. | `album-core.js`, `app.js`, `index.html`, `styles.css` | Shipped in v1.2.0 |
+| No post-sampling frame curation / blur retry | Added smart `+0.55s` mid-flip retry, `signatureSharpness()` blur flag, and `#frame-curation` UI (auto-opens on video) with **Set cover**, **Remove**, and **Undo**. | `app.js`, `index.html`, `styles.css` | Shipped in v1.2.0 |
+| Public GitHub Issue link inside paid request modal | Removed `#github-inquiry` from `#inquiry-dialog`; added 14-day private-transfer retention callout, optional zero-party `#inquiry-source`, and **About Good Enough Productions** bio. | `index.html`, `app.js`, `styles.css` | Shipped in v1.2.0 |
+| Fullscreen fallback & modal focus restoration | Guaranteed CSS `.is-fullscreen` fallback in both app and portable export; restored focus to trigger button on dialog `close`. | `app.js`, `portable-export.js` | Shipped in v1.2.0 |
+| Visual clarity of Replica vs. True-twin tiers | Added pure-CSS mini page previews (`.tier-preview-replica` vs. `.tier-preview-twin`) inside `.tier-picker`. | `index.html`, `styles.css` | Shipped in v1.2.0 |
+| Exported HTML viral loop | Added privacy-first zero-tracking colophon link and subtle end-of-album prompt in `portable-export.js`. | `portable-export.js`, `tests/album-core.test.js` | Shipped in v1.2.0 |
+
+---
+
 ## 4. Pre-Launch SEO Flip Checklist
 
 When exiting the invite-only alpha and preparing for public launch, execute the following exact 2-line switch:

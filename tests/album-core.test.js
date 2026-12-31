@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {
   buildViewEntries,
   chooseTemplate,
+  formatVideoPreflight,
+  mapPositionAcrossModes,
   meanFrameDifference,
   sampleFrameTimes,
   searchItems,
@@ -122,6 +124,41 @@ test("page-scan twin keeps exact uploaded order", () => {
   );
 });
 
+test("mapPositionAcrossModes preserves the reader's place across view modes", () => {
+  const album = {
+    layout: "mounted",
+    items: Array.from({ length: 10 }, (_, index) => ({ id: `p-${index}` })),
+  };
+  for (const mode of ["double", "single", "photo"]) {
+    assert.equal(mapPositionAcrossModes(album, "double", 0, mode), 0);
+  }
+  assert.equal(mapPositionAcrossModes(album, "double", 2, "single"), 3);
+  assert.equal(mapPositionAcrossModes(album, "double", 2, "photo"), 9);
+  assert.equal(mapPositionAcrossModes(album, "single", 2, "double"), 1);
+
+  const scans = {
+    layout: "page-scan",
+    items: Array.from({ length: 5 }, (_, index) => ({ id: `s-${index}`, pageLabel: "Page" })),
+  };
+  for (const [from, to] of [["double", "single"], ["single", "photo"], ["photo", "double"]]) {
+    assert.equal(mapPositionAcrossModes(scans, from, 3, to), 3);
+  }
+});
+
+test("formatVideoPreflight summarizes length, samples, and mobile warnings", () => {
+  const ok = formatVideoPreflight(175, 50 * 1024 * 1024);
+  assert.equal(ok.durationLabel, "2:55");
+  assert.equal(ok.sampleCount, 40);
+  assert.ok(ok.spacingSeconds >= 4.0 && ok.spacingSeconds <= 4.6);
+  assert.equal(ok.warning, "");
+
+  assert.ok(formatVideoPreflight(360, 450 * 1024 * 1024).warning.length > 0);
+
+  const bad = formatVideoPreflight(NaN, 0);
+  assert.equal(bad.sampleCount, 0);
+  assert.ok(bad.warning.length > 0);
+});
+
 test("search matches filenames, titles, and notes with all query terms", () => {
   const items = [
     { title: "Beach 1995", caption: "Family at Daytona", sourceName: "scan-01.jpg" },
@@ -152,7 +189,10 @@ test("portable export embeds album data without allowing closing-script injectio
     }],
   };
   const html = buildPortableAlbumDocument(album);
-  assert.match(html, /Portable ShelfKeep album/);
+  assert.ok(html.includes('href="https://good-enough-productions.github.io/shelfkeep-alpha/"'));
+  assert.ok(html.includes("is-fullscreen"));
+  assert.ok(html.includes("state.position=mapPosition(state.mode,state.position,mode)"));
+  assert.ok(html.includes("End of album"));
   assert.match(html, /Double page/);
   assert.match(html, /data:image\/jpeg;base64,BBB/);
   assert.doesNotMatch(html, /<script>alert\('x'\)<\/script>/);

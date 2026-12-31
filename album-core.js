@@ -102,6 +102,40 @@ export function sampleFrameTimes(durationSeconds, maxSamples = MAX_VIDEO_SAMPLES
   });
 }
 
+export function formatVideoPreflight(durationSeconds, fileBytes, maxSamples = MAX_VIDEO_SAMPLES) {
+  const duration = Number(durationSeconds);
+  const bytes = Number(fileBytes) || 0;
+  const limit = Math.max(1, Math.min(Math.trunc(Number(maxSamples) || MAX_VIDEO_SAMPLES), MAX_VIDEO_SAMPLES));
+  if (!Number.isFinite(duration) || duration <= 0) {
+    return { durationLabel: "unknown", sampleCount: 0, spacingSeconds: 0, warning: "Could not read video length." };
+  }
+  const totalSeconds = Math.round(duration);
+  const durationLabel = `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+  const times = sampleFrameTimes(duration, limit);
+  const sampleCount = times.length;
+  const spacingSeconds = sampleCount > 1
+    ? Number(((times[times.length - 1] - times[0]) / (sampleCount - 1)).toFixed(1))
+    : 0;
+  const warning = duration > 240 || bytes > 300 * 1024 * 1024
+    ? "Long or large video: on older phones, clips under 3 min / 300 MB process fastest. Desktop handles larger files better."
+    : "";
+  return { durationLabel, sampleCount, spacingSeconds, warning };
+}
+
+export function mapPositionAcrossModes(album, fromMode, fromPosition, toMode) {
+  if (!album || !Array.isArray(album.items) || !album.items.length || fromPosition <= 0) return 0;
+  const fromEntries = buildViewEntries(album, fromMode);
+  const safeFrom = Math.max(0, Math.min(Math.trunc(Number(fromPosition)) || 0, fromEntries.length - 1));
+  const current = fromEntries[safeFrom];
+  const photoIndex = Number(current?.startIndex ?? 0);
+  const toEntries = buildViewEntries(album, toMode);
+  for (let i = 1; i < toEntries.length; i += 1) {
+    const entry = toEntries[i];
+    if (photoIndex >= entry.startIndex && photoIndex < entry.startIndex + (entry.items?.length || 1)) return i;
+  }
+  return Math.max(1, Math.min(toEntries.length - 1, photoIndex + 1));
+}
+
 export function meanFrameDifference(left, right) {
   if (!left || !right || left.length !== right.length || left.length === 0) return 1;
   let total = 0;
