@@ -59,24 +59,24 @@ export function buildPortableAlbumDocument(album) {
     .results,.index{width:min(1120px,100%);margin:18px 0 0;padding:13px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:rgba(20,17,14,.55)}.results[hidden]{display:none}.results-grid,.index-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px;margin-top:10px}.result{overflow:hidden;padding:0;text-align:left}.result img{display:block;width:100%;height:96px;object-fit:cover}.result span{display:block;padding:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.index summary{cursor:pointer;font-family:Georgia,serif;font-size:16px;font-weight:600}.idx-item{padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#e4dbce;background:rgba(255,255,255,.04);font-size:11px;text-align:left}.idx-item strong,.idx-item span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.idx-item span{color:#aaa091;margin-top:3px}
     dialog{width:min(960px,calc(100vw - 24px));padding:0;border:1px solid rgba(255,255,255,.16);border-radius:12px;color:#f1e8dc;background:#211d19;box-shadow:0 28px 90px rgba(0,0,0,.7)}dialog::backdrop{background:rgba(8,7,6,.9)}.lb{padding:18px;text-align:center}.lb img{max-width:100%;max-height:70vh;object-fit:contain}.lb h2{margin:12px 0 4px;font:500 21px Georgia,serif}.lb p{color:#c8bdaf}.lb button{margin:4px}
     footer{padding:18px;color:#938a7d;font-size:11px;text-align:center}
-    @media(max-width:780px){.nav{top:0}.book{grid-template-columns:1fr}.gutter{display:none}.page{min-height:440px}.page.left,.page.right{padding:22px;box-shadow:none}.page.right{border-top:8px solid var(--cover)}.controls{width:100%}.controls button{flex:1}header{position:relative}}
+    @media(max-width:780px){.nav{top:0}.book{grid-template-columns:1fr}.gutter{display:none}.page{min-height:440px}.page.left,.page.right{padding:22px;box-shadow:none}.page.right{border-top:8px solid var(--cover)}.controls{width:100%}.controls button{flex:1}header{position:relative}button,select,input{min-height:44px}}
   </style>
 </head>
 <body>
   <header>
     <div><h1 id="title"></h1><div id="subtitle" class="sub"></div></div>
     <div class="controls" aria-label="Album view">
-      <button id="m-double" class="active">Double page</button>
-      <button id="m-single">Single page</button>
-      <button id="m-photo">Photo by photo</button>
-      <button id="fullscreen">Full screen</button>
+      <button id="m-double" class="active" title="Show two album pages side by side, like an open book">Double page</button>
+      <button id="m-single" title="Show one album page at a time">Single page</button>
+      <button id="m-photo" title="Show one large photo at a time">Photo by photo</button>
+      <button id="fullscreen" title="Fill the whole screen with this album (press again to exit)">Full screen</button>
     </div>
   </header>
   <div class="nav">
-    <button id="previous" aria-label="Previous page">&larr; Prev</button>
-    <select id="jump" aria-label="Jump to page"></select>
-    <button id="next">Next &rarr;</button>
-    <input id="search" class="search" type="search" placeholder="Search this album" aria-label="Search this album" />
+    <button id="previous" aria-label="Previous page" title="Go back to the previous page">&larr; Prev</button>
+    <select id="jump" aria-label="Jump to page" title="Pick a page or spread to jump straight to it"></select>
+    <button id="next" title="Go forward to the next page">Next &rarr;</button>
+    <input id="search" class="search" type="search" placeholder="Search this album" aria-label="Search this album" title="Type a word to find photos by title or note" />
   </div>
   <main>
     <div id="results" class="results" hidden></div>
@@ -87,8 +87,8 @@ export function buildPortableAlbumDocument(album) {
       <div id="index" class="index-list"></div>
     </details>
   </main>
-  <footer>Portable ShelfKeep album. Photos are embedded in this file; share it only with people you trust.</footer>
-  <dialog id="lightbox"><div class="lb"><img id="lb-img" alt="" /><h2 id="lb-title"></h2><p id="lb-caption"></p><button id="lb-prev">&larr;</button><button id="lb-close">Close</button><button id="lb-next">&rarr;</button></div></dialog>
+  <footer>Portable ShelfKeep album (made privately in your browser by Good Enough Productions). Photos are embedded in this file; share it only with people you trust.</footer>
+  <dialog id="lightbox"><div class="lb"><img id="lb-img" alt="" /><h2 id="lb-title"></h2><p id="lb-caption"></p><button id="lb-prev" title="Show the previous photo">&larr;</button><button id="lb-close" title="Close this photo and return to the album">Close</button><button id="lb-next" title="Show the next photo">&rarr;</button></div></dialog>
   <script id="album-data" type="application/json">${serialized}</script>
   <script>
     (() => {
@@ -113,7 +113,7 @@ export function buildPortableAlbumDocument(album) {
           return output.concat(album.items.map((item,index)=>({kind:"photo",label:"Photo "+(index+1),items:[item],start:index})));
         }
         if (album.layout === "page-scan") {
-          return output.concat(album.items.map((item,index)=>({kind:"scan",label:item.pageLabel || ("Page "+(index+1)),items:[item],start:index})));
+          return output.concat(album.items.map((item,index)=>{const baseLabel=item.pageLabel || "Page";return {kind:"scan",label:/\\d+$/.test(baseLabel) ? baseLabel : baseLabel + " " + (index + 1),items:[item],start:index};}));
         }
         const per = state.mode === "single" ? 4 : 8;
         return output.concat(chunk(album.items,per).map((items,index)=>({kind:state.mode,label:(state.mode==="single"?"Page ":"Spread ")+(index+1),items,start:index*per})));
@@ -122,7 +122,7 @@ export function buildPortableAlbumDocument(album) {
       function printButton(item,index) {
         const globalIndex = album.items.findIndex((candidate)=>candidate.id===item.id);
         const portrait = item.height > item.width;
-        return '<button class="print '+(portrait?"portrait":"")+'" data-item="'+globalIndex+'" style="--tilt:'+([-0.7,0.5,-0.3,0.8][index%4])+'deg"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'">'+(item.caption?'<span class="caption">'+esc(item.caption)+'</span>':'')+'</button>';
+        return '<button class="print '+(portrait?"portrait":"")+'" title="Open this photo full size" data-item="'+globalIndex+'" style="--tilt:'+([-0.7,0.5,-0.3,0.8][index%4])+'deg"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'">'+(item.caption?'<span class="caption">'+esc(item.caption)+'</span>':'')+'</button>';
       }
 
       function page(items,side,start) {
@@ -137,7 +137,7 @@ export function buildPortableAlbumDocument(album) {
         const stage = document.getElementById("stage");
         if (current.kind === "cover") {
           const picture = album.cover?.dataUrl ? '<img src="'+esc(album.cover.dataUrl)+'" alt="Album cover" />' : '<div class="cover-blank">S</div>';
-          stage.innerHTML = '<button class="cover" id="open-cover">'+picture+'<span class="cover-title"><strong>'+esc(album.title)+'</strong><span>ShelfKeep digital album</span></span></button>';
+          stage.innerHTML = '<button class="cover" id="open-cover" title="Open the album and start turning pages">'+picture+'<span class="cover-title"><strong>'+esc(album.title)+'</strong><span>ShelfKeep digital album</span></span></button>';
           document.getElementById("open-cover").onclick = () => { state.position = Math.min(1,list.length-1); render(); };
         } else if (current.kind === "scan") {
           stage.innerHTML = '<div class="scan"><img src="'+esc(current.items[0].dataUrl)+'" alt="'+esc(current.items[0].title)+'"><div>'+esc(current.label)+'</div></div>';
@@ -179,7 +179,7 @@ export function buildPortableAlbumDocument(album) {
         if(!terms.length){results.hidden=true;return;}
         const matches=album.items.filter((item)=>terms.every((term)=>[item.title,item.caption,item.sourceName].join(" ").toLowerCase().includes(term)));
         results.hidden=false;
-        results.innerHTML='<strong>'+matches.length+' match'+(matches.length===1?'':'es')+'</strong><div class="results-grid">'+matches.map((item)=>{const index=album.items.indexOf(item);return '<button class="result" data-result="'+index+'"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"><span>'+esc(item.title)+'</span></button>';}).join("")+"</div>";
+        results.innerHTML='<strong>'+matches.length+' match'+(matches.length===1?'':'es')+'</strong><div class="results-grid">'+matches.map((item)=>{const index=album.items.indexOf(item);return '<button class="result" title="Open this search result full size" data-result="'+index+'"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"><span>'+esc(item.title)+'</span></button>';}).join("")+"</div>";
         document.querySelectorAll("[data-result]").forEach((button)=>button.onclick=()=>openPhoto(Number(button.dataset.result)));
       }
       document.getElementById("m-double").onclick=()=>setMode("double");
@@ -194,7 +194,7 @@ export function buildPortableAlbumDocument(album) {
       document.getElementById("lb-prev").onclick=()=>lightboxStep(-1);
       document.getElementById("lb-next").onclick=()=>lightboxStep(1);
       document.addEventListener("keydown",(event)=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(event.key==="ArrowLeft"){event.preventDefault();document.getElementById("lightbox").open?lightboxStep(-1):step(-1);}if(event.key==="ArrowRight"){event.preventDefault();document.getElementById("lightbox").open?lightboxStep(1):step(1);}});
-      document.getElementById("index").innerHTML=album.items.map((item,index)=>'<button class="idx-item" data-index="'+index+'"><strong>#'+String(index+1).padStart(2,"0")+" - "+esc(item.title)+'</strong><span>'+esc(item.caption || item.sourceName || item.pageLabel)+'</span></button>').join("");
+      document.getElementById("index").innerHTML=album.items.map((item,index)=>'<button class="idx-item" title="Open this photo full size" data-index="'+index+'"><strong>#'+String(index+1).padStart(2,"0")+" - "+esc(item.title)+'</strong><span>'+esc(item.caption || item.sourceName || item.pageLabel)+'</span></button>').join("");
       document.querySelectorAll("[data-index]").forEach((button)=>button.onclick=()=>openPhoto(Number(button.dataset.index)));
       render();
     })();

@@ -4,7 +4,14 @@ ShelfKeep turns local photos or a page-flip video into an interactive digital ph
 
 ## Public alpha scope
 
-What works in v1.0.0:
+What works in v1.1.0 (see `CHANGELOG.md`):
+
+- Sample mode: try 6 synthetic keepsakes with zero upload, without overwriting a saved album.
+- Before/after restoration slider using a 100% synthetic demo image pair.
+- Inquiry dialog for true-twin/restoration requests (copy message, email draft, or GitHub Issue) - no account needed.
+- WCAG AA text contrast and 44px mobile tap targets.
+- Plain-English guide at `readme.html`.
+- Audit and planning docs: `docs/AUDIT_AND_FEEDBACK_LOG.md` and `docs/PROJECT_DOSSIER.md`.
 
 - Select loose photos, a browser-readable image folder, or an MP4/WebM/MOV album video.
 - Normalize photos locally, sort folders naturally, and sample distinct/stable video frames.
@@ -64,3 +71,9 @@ npm run check
 The files at this folder's root are the publishable site. The deployment repo uses `main` at `/`, the same legacy Pages pattern used by the Florida album proof of concept.
 
 The public site intentionally includes `robots.txt` with `Disallow: /` while the alpha is invite/test only.
+
+## Public Launch SEO Flip Checklist
+
+1. In `index.html`, delete the `<meta name="robots" content="noindex,nofollow" />` tag and its comment.
+2. In `robots.txt`, replace `Disallow: /` with `Allow: /` (keep the sitemap line), then redeploy.
+

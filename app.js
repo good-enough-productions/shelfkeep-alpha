@@ -14,8 +14,9 @@ import {
   titleFromFilename,
 } from "./album-core.js";
 import { buildPortableAlbumDocument } from "./portable-export.js";
+import { createSampleAlbumBlobs } from "./sample-album.js";
 
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.1.0";
 const DB_NAME = "shelfkeep-public-alpha";
 const DB_STORE = "albums";
 const MAX_VIDEO_BYTES = 1.5 * 1024 ** 3;
@@ -37,6 +38,7 @@ const state = {
   lightboxIndex: 0,
   objectUrls: new Set(),
   remember: true,
+  previousRemember: null,
   busy: false,
 };
 
@@ -91,7 +93,32 @@ const elements = {
   savePhotoNote: document.getElementById("save-photo-note"),
   closeDialog: document.getElementById("close-photo-dialog"),
   toast: document.getElementById("toast"),
+  heroSample: document.getElementById("hero-sample-button"),
+  intakeSample: document.getElementById("intake-sample-button"),
+  restoreSlider: document.getElementById("restore-slider"),
+  restoreCompare: document.getElementById("restore-compare"),
+  openInquiry: document.getElementById("open-inquiry-dialog"),
+  inquiryDialog: document.getElementById("inquiry-dialog"),
+  closeInquiry: document.getElementById("close-inquiry-dialog"),
+  inquiryService: document.getElementById("inquiry-service"),
+  inquiryCount: document.getElementById("inquiry-count"),
+  inquiryNotes: document.getElementById("inquiry-notes"),
+  inquiryPreview: document.getElementById("inquiry-preview"),
+  copyInquiry: document.getElementById("copy-inquiry"),
+  mailtoInquiry: document.getElementById("mailto-inquiry"),
+  githubInquiry: document.getElementById("github-inquiry"),
 };
+
+function yieldToMain() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function releaseCanvas(canvas) {
+  if (canvas) {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
 
 function createId(prefix = "item") {
   if (globalThis.crypto?.randomUUID) return `${prefix}-${globalThis.crypto.randomUUID()}`;
@@ -332,6 +359,8 @@ async function extractVideoAlbum(file) {
   video.className = "visually-hidden";
   video.setAttribute("aria-hidden", "true");
   document.body.append(video);
+  let canvas = null;
+  let signatureCanvas = null;
 
   try {
     setProgress("Reading video metadata...", 4);
@@ -348,16 +377,17 @@ async function extractVideoAlbum(file) {
     if (!times.length) throw new Error("The video is too short to sample.");
 
     const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
-    const canvas = document.createElement("canvas");
+    canvas = document.createElement("canvas");
     canvas.width = Math.max(2, Math.round(video.videoWidth * scale));
     canvas.height = Math.max(2, Math.round(video.videoHeight * scale));
-    const signatureCanvas = document.createElement("canvas");
+    signatureCanvas = document.createElement("canvas");
 
     let cover = null;
     let previousSignature = null;
     const candidates = [];
 
     for (let index = 0; index < times.length; index += 1) {
+      await yieldToMain();
       const time = times[index];
       setProgress(
         `Scanning local video frame ${index + 1} of ${times.length}...`,
@@ -427,6 +457,8 @@ async function extractVideoAlbum(file) {
       duration: video.duration,
     };
   } finally {
+    releaseCanvas(canvas);
+    releaseCanvas(signatureCanvas);
     video.removeAttribute("src");
     video.load();
     video.remove();
@@ -479,18 +511,20 @@ async function normalizeImage(file, maxDimension) {
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   bitmap?.close();
 
-  return {
-    blob: await canvasBlob(canvas, "image/jpeg", 0.89),
-    width: canvas.width,
-    height: canvas.height,
-  };
+  const outWidth = canvas.width;
+  const outHeight = canvas.height;
+  const blob = await canvasBlob(canvas, "image/jpeg", 0.89);
+  releaseCanvas(canvas);
+  return { blob, width: outWidth, height: outHeight };
 }
 
 async function preparePhotoItems(files, tier) {
-  const maxDimension = tier === "twin" ? 2600 : 1900;
+  const lowMem = (files.length > 40) || (globalThis.navigator?.deviceMemory && navigator.deviceMemory <= 4);
+  const maxDimension = tier === "twin" ? (lowMem ? 2000 : 2600) : (lowMem ? 1600 : 1900);
   const items = [];
   for (let index = 0; index < files.length; index += 1) {
     const file = files[index];
+    await yieldToMain();
     setProgress(
       `Preparing image ${index + 1} of ${files.length}: ${file.name}`,
       5 + (index / files.length) * 88,
@@ -715,6 +749,7 @@ async function buildAlbum() {
     };
 
     state.remember = elements.remember.checked;
+    state.previousRemember = null;
     state.album = hydrateAlbum(album);
     state.mode = "double";
     state.position = 0;
@@ -786,7 +821,7 @@ function renderCover() {
     ? `<span class="album-cover-image"><img src="${escapeHtml(coverImage)}" alt="${title} cover" /></span>`
     : '<span class="album-cover-blank"><span class="cover-monogram">S</span></span>';
   return `
-    <button type="button" class="album-cover ${coverImage ? "has-image" : ""}" data-open-cover="true" style="${styleForTemplate(album.templateId)}">
+    <button type="button" title="Open this album cover" class="album-cover ${coverImage ? "has-image" : ""}" data-open-cover="true" style="${styleForTemplate(album.templateId)}">
       ${body}
       <span class="album-cover-title">
         <h3>${title}</h3>
@@ -809,7 +844,7 @@ function renderStage() {
     const item = entry.items[0];
     elements.stage.innerHTML = `
       <div class="scan-frame" style="${styleForTemplate(album.templateId)}">
-        <button type="button" data-open-item="${escapeHtml(item.id)}">
+        <button type="button" title="Open this page scan to view full size or add notes" data-open-item="${escapeHtml(item.id)}">
           <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" />
         </button>
         <div class="scan-label">${escapeHtml(entry.label)} - click the image for the story</div>
@@ -819,7 +854,7 @@ function renderStage() {
     const item = entry.items[0];
     elements.stage.innerHTML = `
       <div class="photo-focus">
-        <button type="button" data-open-item="${escapeHtml(item.id)}">
+        <button type="button" title="Open this photo to edit its title or story note" data-open-item="${escapeHtml(item.id)}">
           <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" />
         </button>
         <h3>${escapeHtml(item.title)}</h3>
@@ -865,7 +900,7 @@ function renderStage() {
 function renderIndex() {
   const items = state.album?.items || [];
   elements.indexList.innerHTML = items.map((item, index) => `
-    <button type="button" class="index-item" data-index-item="${escapeHtml(item.id)}">
+    <button type="button" class="index-item" title="Open ${escapeHtml(item.title)} in the photo viewer" data-index-item="${escapeHtml(item.id)}">
       <img src="${escapeHtml(item.url)}" alt="" loading="lazy" />
       <span class="index-copy">
         <strong>#${String(index + 1).padStart(2, "0")} - ${escapeHtml(item.title)}</strong>
@@ -882,7 +917,9 @@ function renderWorkspace() {
     return;
   }
   const template = TEMPLATES[album.templateId] || TEMPLATES.garden;
-  const sourceCopy = album.sourceType === "video"
+  const sourceCopy = album.sourceType === "sample"
+    ? `${album.items.length} synthetic sample keepsakes`
+    : album.sourceType === "video"
     ? `${album.items.length} page${album.items.length === 1 ? "" : "s"} sampled in this browser`
     : `${album.items.length} photo${album.items.length === 1 ? "" : "s"} assembled locally`;
   elements.workspace.hidden = false;
@@ -985,7 +1022,7 @@ function showSearchResults(query) {
   }
   elements.searchResults.hidden = false;
   const cards = matches.map((item) => `
-    <button type="button" class="search-result-card" data-search-item="${escapeHtml(item.id)}">
+    <button type="button" class="search-result-card" title="Jump to ${escapeHtml(item.title)}" data-search-item="${escapeHtml(item.id)}">
       <img src="${escapeHtml(item.url)}" alt="" loading="lazy" />
       <span>${escapeHtml(item.title)}</span>
     </button>
@@ -1041,6 +1078,7 @@ async function exportPortableAlbum() {
       : null;
     const items = [];
     for (let index = 0; index < state.album.items.length; index += 1) {
+      await yieldToMain();
       elements.downloadAlbum.textContent = `Encoding ${index + 1}/${state.album.items.length}...`;
       const item = state.album.items[index];
       items.push({
@@ -1092,22 +1130,140 @@ function updateFullscreenLabel() {
 
 async function resetAlbum() {
   if (!state.album) return;
-  if (!window.confirm("Start over and remove the locally saved ShelfKeep album from this browser?")) return;
+  const isSample = state.album.sourceType === "sample";
+  const promptText = isSample
+    ? "Close the sample album and return to the builder? (Any real album saved in this browser stays untouched.)"
+    : "Start over and remove the locally saved ShelfKeep album from this browser?";
+  if (!window.confirm(promptText)) return;
   revokeAlbumUrls();
   state.album = null;
   state.position = 0;
-  state.remember = elements.remember.checked;
+  if (isSample && state.previousRemember !== null) {
+    state.remember = state.previousRemember;
+    elements.remember.checked = state.previousRemember;
+    state.previousRemember = null;
+  } else {
+    state.remember = elements.remember.checked;
+  }
   elements.workspace.hidden = true;
   elements.stage.innerHTML = "";
-  try {
-    await clearLocalAlbum();
-  } catch (error) {
-    showToast(`The album is closed, but the saved local copy could not be removed: ${error.message}`, 6000);
+  if (!isSample) {
+    try {
+      await clearLocalAlbum();
+    } catch (error) {
+      showToast(`The album is closed, but the saved local copy could not be removed: ${error.message}`, 6000);
+    }
   }
   document.getElementById("build").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+async function loadSampleAlbum() {
+  if (state.busy) return;
+  setBusy(true);
+  showFormError("");
+  try {
+    setProgress("Drawing 6 synthetic keepsakes locally...", 15);
+    await yieldToMain();
+    const sample = await createSampleAlbumBlobs();
+    const album = {
+      id: createId("album"),
+      title: sample.title,
+      tier: "replica",
+      layout: "mounted",
+      sourceType: "sample",
+      templateId: sample.templateId || "garden",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      cover: sample.cover,
+      items: sample.items,
+      videoStats: null,
+    };
+    // Never persist samples or overwrite the user's real saved album/preference.
+    if (state.previousRemember === null) {
+      state.previousRemember = elements.remember.checked;
+    }
+    state.remember = false;
+    state.album = hydrateAlbum(album);
+    state.mode = "double";
+    state.position = 0;
+    renderWorkspace();
+    setProgress("Sample album ready.", 100);
+    showToast("Loaded 6 synthetic sample keepsakes (your saved album was not touched).");
+    elements.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => setProgress("", 0, false), 1800);
+  } catch (error) {
+    showFormError(`The sample album could not be drawn: ${error.message}`);
+    setProgress("", 0, false);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function updateInquiryPreview() {
+  const service = elements.inquiryService?.value || "Photo restoration";
+  const count = String(elements.inquiryCount?.value || "").trim() || "not sure yet";
+  const notes = String(elements.inquiryNotes?.value || "").trim() || "None yet.";
+  const subject = `ShelfKeep request: ${service}`;
+  const body = [
+    "Hello,",
+    "",
+    `I would like help with: ${service}.`,
+    `Approximate number of photos or pages: ${count}.`,
+    `Anything else you should know: ${notes}`,
+    "",
+    "Please tell me what you need from me and what it would cost. Thank you!",
+  ].join("\n");
+  if (elements.inquiryPreview) elements.inquiryPreview.value = body;
+  if (elements.mailtoInquiry) {
+    elements.mailtoInquiry.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+  if (elements.githubInquiry) {
+    elements.githubInquiry.href = `https://github.com/good-enough-productions/shelfkeep-alpha/issues/new?title=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+}
+
+async function copyInquiry() {
+  updateInquiryPreview();
+  const text = elements.inquiryPreview?.value || "";
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    elements.inquiryPreview?.select();
+    document.execCommand("copy");
+  }
+  showToast("Request copied. Paste it into an email or message.");
+}
+
+function bindDropzoneKeyboard(dropzone, input) {
+  dropzone?.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && event.target === dropzone) {
+      event.preventDefault();
+      input?.click();
+    }
+  });
+}
+
 function bindEvents() {
+  elements.heroSample?.addEventListener("click", () => void loadSampleAlbum());
+  elements.intakeSample?.addEventListener("click", () => void loadSampleAlbum());
+  elements.restoreSlider?.addEventListener("input", () => {
+    elements.restoreCompare?.style.setProperty("--split", `${elements.restoreSlider.value}%`);
+  });
+  elements.openInquiry?.addEventListener("click", () => {
+    updateInquiryPreview();
+    elements.inquiryDialog?.showModal();
+  });
+  elements.closeInquiry?.addEventListener("click", () => elements.inquiryDialog?.close());
+  elements.inquiryDialog?.addEventListener("click", (event) => {
+    if (event.target === elements.inquiryDialog) elements.inquiryDialog.close();
+  });
+  for (const field of [elements.inquiryService, elements.inquiryCount, elements.inquiryNotes]) {
+    field?.addEventListener("input", updateInquiryPreview);
+    field?.addEventListener("change", updateInquiryPreview);
+  }
+  elements.copyInquiry?.addEventListener("click", () => void copyInquiry());
+  bindDropzoneKeyboard(elements.photoDropzone, elements.photoFiles);
+  bindDropzoneKeyboard(elements.videoDropzone, elements.videoFile);
   elements.sourceTabs.forEach((button) => {
     button.addEventListener("click", () => setSource(button.dataset.source));
   });

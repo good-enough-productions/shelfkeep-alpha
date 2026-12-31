@@ -12,6 +12,32 @@ import {
   titleFromFilename,
 } from "../album-core.js";
 import { buildPortableAlbumDocument } from "../portable-export.js";
+import { SAMPLE_ALBUM_META } from "../sample-album.js";
+
+test("sample album metadata is complete, unique, and searchable", () => {
+  assert.equal(SAMPLE_ALBUM_META.length, 6);
+  assert.equal(new Set(SAMPLE_ALBUM_META.map((meta) => meta.id)).size, 6);
+  for (const meta of SAMPLE_ALBUM_META) {
+    assert.ok(meta.width > 0 && meta.height > 0, `${meta.id} needs positive dimensions`);
+    for (const field of ["caption", "title", "sourceName", "pageLabel"]) {
+      assert.ok(String(meta[field] || "").trim(), `${meta.id} needs ${field}`);
+    }
+  }
+  assert.equal(searchItems(SAMPLE_ALBUM_META, "cobbler").length, 1);
+});
+
+test("portable album document has hovertext, mobile tap targets, attribution, and unique scan labels", () => {
+  const html = buildPortableAlbumDocument({
+    title: "Check",
+    layout: "page-scan",
+    items: [{ id: "a", title: "A", pageLabel: "Captured page", dataUrl: "data:image/jpeg;base64,AA==" }],
+  });
+  assert.match(html, /title="[^"]+"/);
+  assert.match(html, /@media\(max-width:780px\)[^\n]*min-height:44px/);
+  assert.ok(html.includes("Good Enough Productions"));
+  assert.ok(html.includes("/\\d+$/.test(baseLabel)"));
+  assert.match(html, /\\d\+\$/);
+});
 
 test("photo files sort naturally and titleFromFilename stays readable", () => {
   const files = [

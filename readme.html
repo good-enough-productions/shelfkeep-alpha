@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShelfKeep Public Alpha v1.1.0 — Plain-English Guide</title>
+  <style>
+    :root {
+      --bg: #f3eee6;
+      --card: #fffdf8;
+      --border: #dcd2c2;
+      --ink: #211d19;
+      --muted: #655e53;
+      --gold: #d6b266;
+      --gold-dark: #7c5b24;
+      --sage: #405649;
+      --sage-bg: #eaf3ed;
+      --amber: #8a530f;
+      --amber-bg: #fcf2df;
+      --desk: #24201d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      padding: 28px 18px 48px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    header {
+      background: var(--desk);
+      color: #fffdf8;
+      border-radius: 16px;
+      padding: 28px 30px;
+      margin-bottom: 20px;
+      border-top: 5px solid var(--gold);
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    h1 { font-family: Georgia, serif; font-size: clamp(28px, 4vw, 38px); font-weight: 500; margin: 0 0 8px; line-height: 1.1; }
+    h2 { font-family: Georgia, serif; font-size: 22px; font-weight: 500; color: var(--sage); margin: 28px 0 10px; }
+    p.lead { margin: 0; color: #ddd4c6; font-size: 16px; max-width: 740px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .btn {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--ink);
+      background: #fbf7ee;
+    }
+    .btn-primary { background: var(--gold); border-color: #e6c67e; color: #211b14; }
+    .btn-sage { background: var(--sage); border-color: var(--sage); color: #fffdf8; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: 0; }
+    th { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .live { background: var(--sage-bg); color: var(--sage); }
+    .road { background: var(--amber-bg); color: var(--amber); }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #ede6da; border-radius: 6px; font-size: 13px; }
+    code { padding: 2px 6px; }
+    pre { padding: 12px 14px; overflow-x: auto; margin: 10px 0 0; }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    .meta { color: var(--muted); font-size: 13px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Good Enough Productions · Plain-English Guide</p>
+    <h1>ShelfKeep Public Alpha v1.1.0</h1>
+    <p class="lead">Turn physical keepsakes—old photo albums, kids&rsquo; drawings, handwritten recipe cards, and loose prints—into a private digital album you can flip through and save as one offline HTML file, 100% inside your browser.</p>
+    <div class="links">
+      <a class="btn btn-primary" href="./index.html" title="Open the local ShelfKeep Alpha app">Open ShelfKeep App</a>
+      <a class="btn btn-sage" href="https://good-enough-productions.github.io/shelfkeep-alpha/" target="_blank" rel="noreferrer" title="Open the live ShelfKeep Alpha site on GitHub Pages">Live Public Alpha</a>
+      <a class="btn" href="./CHANGELOG.md" title="Read what changed in v1.1.0 and v1.0.0">Changelog</a>
+      <a class="btn" href="./docs/AUDIT_AND_FEEDBACK_LOG.md" title="Review the 7.6/10 website audit and Antigravity engineering fixes">Audit &amp; Feedback Log</a>
+      <a class="btn" href="https://github.com/good-enough-productions/shelfkeep-alpha" target="_blank" rel="noreferrer" title="View the ShelfKeep Alpha GitHub repository">GitHub Repo</a>
+      <a class="btn" href="https://drive.google.com/drive/folders/1qrCZ9V2w-ioXA1_qux2Wd7udNQWXoVc9" target="_blank" rel="noreferrer" title="Open the ShelfKeep folder inside Google Drive Active Builds">Drive Active Builds</a>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2 style="margin-top:0;">How Privacy Is Enforced (<code>connect-src 'none'</code>)</h2>
+    <p>ShelfKeep does not just promise privacy—it lets your browser enforce it. The page ships with a strict Content Security Policy (<code>connect-src 'none'; form-action 'none'; object-src 'none'</code>), which tells the browser to block outgoing uploads, trackers, analytics, and API calls from this tab.</p>
+    <p style="margin-bottom:0;color:var(--muted);font-size:14px;"><strong>Verify it yourself:</strong> Press <code>F12</code>, open the <strong>Network</strong> tab, and build an album or sample album. You will see zero photo or video uploads leave your device. If you check <em>&ldquo;Keep this album in this browser&rdquo;</em>, it stays only in local IndexedDB on your device until you click <strong>Start over</strong>.</p>
+  </div>
+
+  <h2>Live vs. Roadmap Status</h2>
+  <div class="card" style="padding:0;overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Plain-English Behavior</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Local photo, folder &amp; video builder</td>
+          <td>Normalize up to 100 images, sort folders naturally, or sample up to 40 stable frames from an MP4, WebM, or browser-readable MOV video.</td>
+          <td><span class="pill live">Live in v1.1.0</span></td>
+        </tr>
+        <tr>
+          <td>1-click synthetic sample mode</td>
+          <td>Try ShelfKeep instantly with 6 illustrated keepsakes (beach sunset, recipe card, kid&rsquo;s drawing, road trip, birthday Polaroid, postcard). Never overwrites a saved album.</td>
+          <td><span class="pill live">Live in v1.1.0</span></td>
+        </tr>
+        <tr>
+          <td>Close-enough replica (3 templates)</td>
+          <td>Free browser-mounted album in Garden cloth, Heritage leather, Midnight linen, or Surprise me.</td>
+          <td><span class="pill live">Live in v1.1.0</span></td>
+        </tr>
+        <tr>
+          <td>True-twin preview (pricing transparency)</td>
+          <td>Preview exact uploaded page order with indicative pricing (est. $49–$149/album, ~3–5 business days).</td>
+          <td><span class="pill live">Live in v1.1.0</span></td>
+        </tr>
+        <tr>
+          <td>Before/after restoration slider</td>
+          <td>Interactive synthetic demo showing border cleanup, glare repair, color recovery, and fold crease removal (est. $5–$12/photo).</td>
+          <td><span class="pill live">Live in v1.1.0</span></td>
+        </tr>
+        <tr>
+          <td>IndexedDB resume, notes &amp; search</td>
+          <td>Add titles and back-of-photo stories, search instantly, and resume your last album locally on the same device.</td>
+          <td><span class="pill live">Live in v1.1.0</span></td>
+        </tr>
+        <tr>
+          <td>Portable single-file HTML export</td>
+          <td>Download one self-contained HTML album with embedded images, search, view modes, and mobile-friendly 44px controls.</td>
+          <td><span class="pill live">Live in v1.1.0</span></td>
+        </tr>
+        <tr>
+          <td>Non-technical request modal</td>
+          <td>Copy a structured request message, open an email draft, or optionally submit a pre-filled GitHub Issue—no GitHub account required.</td>
+          <td><span class="pill live">Live in v1.1.0</span></td>
+        </tr>
+        <tr>
+          <td>Pre-launch SEO foundations</td>
+          <td>Canonical tag, OpenGraph (<code>og-preview.png</code>), Twitter Card, <code>WebApplication</code> JSON-LD, and <code>sitemap.xml</code> ready to flip live.</td>
+          <td><span class="pill road">Noindex Gate</span></td>
+        </tr>
+        <tr>
+          <td>Human True Twin &amp; Colab v3.0 Restoration</td>
+          <td>Done-for-you physical page matching, LaMa glare repair, CodeFormer/Real-ESRGAN upscaling, and identity-lock rollback QA.</td>
+          <td><span class="pill road">Paid Path</span></td>
+        </tr>
+        <tr>
+          <td>Public storefront, Stripe &amp; share links</td>
+          <td>Hosted customer checkout, opt-in AI story notes, and private grandparent read-only share links.</td>
+          <td><span class="pill road">Roadmap</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>How to Run &amp; Test Locally</h2>
+  <div class="card">
+    <p style="margin-top:0;">No install or build step is required. Open Windows PowerShell in the <code>shelfkeep-alpha</code> folder:</p>
+    <pre>py -m http.server 8810
+Start-Process http://127.0.0.1:8810</pre>
+    <p style="margin-top:14px;margin-bottom:4px;">Run the zero-dependency syntax checks and unit tests:</p>
+    <pre>npm test; npm run check</pre>
+    <p style="margin-top:14px;margin-bottom:0;color:var(--muted);font-size:14px;"><strong>Mobile &amp; large-album tips:</strong> On older phones, 20–40 photos per batch runs fastest. If an iPhone HEVC <code>.mov</code> fails to decode in Chrome, re-export it as H.264 <code>.mp4</code> or try Safari. Large portable HTML exports embed every photo inside one file, so check file size before emailing.</p>
+  </div>
+
+  <h2>Keyboard Shortcuts</h2>
+  <div class="card">
+    <ul>
+      <li><code>Left</code> / <code>Right Arrow</code> — Turn album pages or move between photos in the lightbox.</li>
+      <li><code>Enter</code> / <code>Space</code> — Activate the focused photo or video dropzone to pick files.</li>
+      <li><code>Esc</code> — Exit full-screen album view or close an open dialog.</li>
+    </ul>
+  </div>
+
+  <p class="meta">ShelfKeep Public Alpha v1.1.0 · Built by Good Enough Productions · Zero external scripts, fonts, or analytics.</p>
+</div>
+</body>
+</html>

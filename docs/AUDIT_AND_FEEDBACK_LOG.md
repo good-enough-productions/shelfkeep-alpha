@@ -1,0 +1,93 @@
+# AUDIT_AND_FEEDBACK_LOG
+
+**Repository:** ShelfKeep Alpha
+**Date:** 2026-12-30
+**Version:** v1.1.0
+
+---
+
+## 1. Executive Summary & Project Status
+
+This document logs the results of the external website audit and the subsequent engineering feedback from Antigravity. The project has been updated to **v1.1.0**, incorporating all critical fixes, accessibility improvements, and pre-launch SEO foundations.
+
+**Live Site:** `https://good-enough-productions.github.io/shelfkeep-alpha/`
+**Audit Google Doc:** `https://docs.google.com/document/d/1V4u76NhyjFgm_ci0VsvdNvp0JAfXJmP4j4rcnG-cBVs/edit`
+
+### 1.1 External Website Audit Summary (Source A)
+
+**Overall Score: 7.6 / 10**
+
+| Pillar | Score | Key Findings & Gaps |
+| :--- | :--- | :--- |
+| **First Impression & Value Prop** | 9/10 | Hero visual is CSS mockup only; no interactive preview or sample album for visitors without files handy. |
+| **Navigation, IA & User Flows** | 7/10 | Friction points include non-technical user flow into GitHub Issues; lack of sample mode; contradiction between Free tier card and dropdown template selection. |
+| **Visual Design & Responsive UX** | 8/10 | Cohesive palette used; misses include insufficient tap targets below 44x44px. |
+| **Content Quality & Trust Signals** | 8/10 | Missing creator/studio attribution; no plain-English privacy explainer; no example exported album or before/after proof. |
+| **Technical SEO & Discoverability** | 4/10 | Intentionally blocked for alpha (`noindex,nofollow`, `robots.txt` Disallow: `/`); missing canonical tag, OpenGraph tags, and WebApplication JSON-LD. |
+| **Performance & Accessibility** | 8/10 | Tiny static payload (~93 KB); WCAG AA contrast misses identified; inferred risk of mobile memory/INP spikes. |
+
+**Competitive Context:**
+*   **ShelfKeep Alpha:** $0 alpha preview; zero upload; portable offline HTML export.
+*   **Photomyne:** $19.99/mo, $59.99/yr (cloud account required).
+*   **Google PhotoScan:** Free (cloud-first, slow capture, no flipbook export).
+*   **FlipHTML5:** Free tier / paid plans (publisher/marketing focused, not private family keepsakes).
+
+---
+
+## 2. Antigravity Engineering Audit (Source B)
+
+The following 7 items represent critical engineering and accessibility findings identified during the review:
+
+1.  **Severe WCAG AA Contrast Miss:** Elements like `.build-section .eyebrow` and `.how-section .eyebrow` inherit bright `--gold` (`#d6b266`) on light paper (`#f3eee6`/`#f5f0e7`), resulting in poor contrast (~1.7:1).
+2.  **Missing Hovertext:** Dynamic viewer controls (`album-cover`, `scan-frame button`, etc.) and all buttons inside `portable-export.js` lack plain-English hovertext.
+3.  **Mobile Performance Risk:** Functions like `normalizeImage`, `extractVideoAlbum`, and `exportPortableAlbum` risk mobile memory/INP spikes due to retaining canvas backing stores and synchronous loops without proper event-loop yields or low-memory dimension caps.
+4.  **Duplicate Label Bug:** The `"Captured page"` label bug still exists inside `portable-export.js` line 122, despite patches in `album-core.js`.
+5.  **Keyboard Accessibility Gap:** Dropzones (`#photo-dropzone`, `#video-dropzone`) have `tabindex="0"` but ignore `Enter`/`Space` keydowns.
+6.  **Missing Documentation:** Lack of a standalone plain-English `readme.html` and structured `CHANGELOG.md` for non-technical users and cross-agent handoff.
+7.  **Version Management:** Static cache-busting query strings (`?v=1.0.0`) and `APP_VERSION` / `package.json` version need bumping to `1.1.0`.
+
+---
+
+## 3. Resolution & Disposition Log
+
+This table maps every finding from Source A (Audit) and Source B (Engineering) to its exact fix implemented in v1.1.0.
+
+| Finding Source | Description | v1.1.0 Fix Implemented | Files Changed | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **A.1** | Hero visual is CSS mockup only; no sample mode. | Added 1-click synthetic 6-keepsake sample mode (`#hero-sample-button` and `#intake-sample-button`) that never overwrites saved IndexedDB albums. | `index.html`, `app.js`, `sample-album.js` | Shipped in v1.1.0 |
+| **A.2** | Free tier copy contradicted dropdown ("randomly chosen"). | Updated to *"mounted into your chosen (or surprise) album template"*. | `index.html` | Shipped in v1.1.0 |
+| **A.3** | Paid tier badge said `Lab` with no indicative price/turnaround. | Updated badge to `Est. $49+` and added indicative ranges across tier & service cards (`$0`, `$49–$149/album`, `$5–$12/photo`). | `index.html`, `styles.css` | Shipped in v1.1.0 |
+| **A.4** | CTA dumped non-technical users into blank GitHub Issues. | Added `<dialog id="inquiry-dialog">` with service selector, count, notes, Copy message, `mailto:` draft, and optional pre-filled GitHub Issue link (zero network calls). | `index.html`, `app.js`, `styles.css` | Shipped in v1.1.0 |
+| **A.5** | Mobile tap targets below 44×44px (`.button`, `.source-tab`, `.nav-button`). | Raised `min-height: 44px` inside `@media (max-width: 820px)` on buttons, tabs, nav, selects, and dialog close button (plus portable export mobile controls). | `styles.css`, `portable-export.js` | Shipped in v1.1.0 |
+| **A.6** | Missing studio attribution, plain-English privacy explainer & restoration proof. | Added `Good Enough Productions` footer attribution, collapsible `connect-src 'none'` proof, and interactive synthetic before/after restoration slider. | `index.html`, `styles.css`, `app.js`, `assets/` | Shipped in v1.1.0 |
+| **A.7** | Missing `canonical`, OpenGraph, Twitter Card, `WebApplication` JSON-LD, `sitemap.xml`. | Added full social & structured metadata, `1200×630` `og-preview.png`, and `sitemap.xml`. | `index.html`, `og-preview.png`, `sitemap.xml` | Shipped in v1.1.0 |
+| **A.8** | `noindex,nofollow` and `robots.txt` `Disallow: /`. | Kept intentionally while invite-only public alpha; documented 2-line launch flip checklist below. | `index.html`, `robots.txt`, `README.md` | Intentional Alpha Gate |
+| **A.9** | WCAG AA contrast misses: `--muted` (4.37:1) and `--gold-dark` (3.75:1) on `--paper`. | Darkened `--muted` to `#655e53` and `--gold-dark` to `#7c5b24` (both ≥ 5.5:1 on `--paper`). | `styles.css` | Shipped in v1.1.0 |
+| **A.10** | Mobile memory / large-album & HEVC `.MOV` guidance missing. | Added collapsible `<details class="limits-guide">` with phone batch sizes, codec tips, and export size notes. | `index.html`, `styles.css` | Shipped in v1.1.0 |
+| **B.1** | Severe WCAG AA miss: light-section `.eyebrow` inherited bright `--gold` (~1.7:1). | Set `.build-section .eyebrow, .how-section .eyebrow { color: var(--gold-dark); }`. | `styles.css` | Shipped in v1.1.0 |
+| **B.2** | Missing plain-English `title` hovertext on dynamic viewer controls & portable export. | Added descriptive `title` attributes across `app.js`, `index.html`, and `portable-export.js`. | `index.html`, `app.js`, `portable-export.js` | Shipped in v1.1.0 |
+| **B.3** | Mobile memory/INP risk from retained canvas buffers & synchronous loops. | Added `yieldToMain()`, `releaseCanvas()`, and dynamic `lowMem` dimension caps (`deviceMemory <= 4` or `> 40` files). | `app.js` | Shipped in v1.1.0 |
+| **B.4** | Duplicate `"Captured page"` label bug still inside `portable-export.js`. | Matched `album-core.js` regex deduplication (`/\d+$/.test(baseLabel)`) in exported HTML viewer. | `portable-export.js`, `tests/album-core.test.js` | Shipped in v1.1.0 |
+| **B.5** | Dropzones had `tabindex="0"` but ignored `Enter`/`Space` keys. | Added keyboard trigger handlers on `#photo-dropzone` and `#video-dropzone`. | `app.js` | Shipped in v1.1.0 |
+| **B.6** | Missing standalone `readme.html`, `CHANGELOG.md`, and project dossier. | Created `readme.html`, `CHANGELOG.md`, `docs/AUDIT_AND_FEEDBACK_LOG.md`, and `docs/PROJECT_DOSSIER.md`. | `readme.html`, `CHANGELOG.md`, `docs/` | Shipped in v1.1.0 |
+| **B.7** | Static cache-busting query strings and versions stuck at `1.0.0`. | Bumped `APP_VERSION`, `package.json`, `index.html?v=1.1.0`, and footer to `1.1.0`. | `index.html`, `app.js`, `package.json` | Shipped in v1.1.0 |
+
+---
+
+## 4. Pre-Launch SEO Flip Checklist
+
+When exiting the invite-only alpha and preparing for public launch, execute the following exact 2-line switch:
+
+1.  Remove `noindex,nofollow` from meta tags.
+2.  Switch `robots.txt` to `Allow: /` + `Sitemap:`.
+
+---
+
+## 5. Note for GitHub Copilot
+
+**Constraints for AI Assistance:**
+
+*   **CSP:** Maintain `connect-src 'none'` for privacy and security.
+*   **Content:** Do not include real family photos in the repository. Use synthetic assets for demonstrations.
+*   **Environment:** Assume the target environment is Windows PowerShell 5.1 (do not use `&&` or `||`; use `;`).
+*   **Testing:** Ensure `npm test; npm run check` stays green and passes all unit tests.

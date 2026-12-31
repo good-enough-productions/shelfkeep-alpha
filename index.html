@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Public alpha gate: remove noindex and allow robots.txt when exiting alpha -->
   <meta name="robots" content="noindex,nofollow" />
   <meta
     http-equiv="Content-Security-Policy"
@@ -15,18 +16,44 @@
   <meta name="theme-color" content="#2c2824" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23d6b266'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='40' text-anchor='middle' fill='%23211d19'%3ES%3C/text%3E%3C/svg%3E" />
   <title>ShelfKeep Alpha - Digital Photo Albums in Your Browser</title>
-  <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+  <link rel="canonical" href="https://good-enough-productions.github.io/shelfkeep-alpha/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ShelfKeep" />
+  <meta property="og:title" content="ShelfKeep Alpha - Digital Photo Albums in Your Browser" />
+  <meta property="og:description" content="Turn physical keepsakes into a private, flip-through digital album. Everything stays in your browser tab." />
+  <meta property="og:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/" />
+  <meta property="og:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="ShelfKeep open photo album preview on a warm wooden desk" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ShelfKeep Alpha - Digital Photo Albums in Your Browser" />
+  <meta name="twitter:description" content="Turn physical keepsakes into a private, flip-through digital album. Everything stays in your browser tab." />
+  <meta name="twitter:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "ShelfKeep Alpha",
+    "url": "https://good-enough-productions.github.io/shelfkeep-alpha/",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any (Modern Web Browser)",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "creator": { "@type": "Organization", "name": "Good Enough Productions" }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=1.1.0" />
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="#top" aria-label="ShelfKeep Alpha home">
+    <a class="brand" href="#top" aria-label="ShelfKeep Alpha home" title="Back to the top of ShelfKeep">
       <span class="brand-mark" aria-hidden="true">S</span>
       <span>ShelfKeep</span>
       <span class="alpha-pill">Public alpha</span>
     </a>
     <nav class="site-nav" aria-label="Site navigation">
-      <a href="#how-it-works">How it works</a>
-      <a id="feedback-link" href="https://github.com/good-enough-productions/shelfkeep-alpha/issues" target="_blank" rel="noreferrer">Feedback</a>
+      <a href="#how-it-works" title="See what is free, what is paid, and how the alpha works">How it works</a>
+      <a id="feedback-link" href="https://github.com/good-enough-productions/shelfkeep-alpha/issues" target="_blank" rel="noreferrer" title="Share feedback or report a problem on GitHub">Feedback</a>
     </nav>
   </header>
 
@@ -42,8 +69,9 @@
           deciding on any optional services.
         </p>
         <div class="hero-actions">
-          <a class="button button-primary" href="#build">Build an album</a>
-          <a class="button button-ghost" href="#how-it-works">See the alpha flow</a>
+          <a class="button button-primary" href="#build" title="Jump to the album builder and start with your own photos or video">Build an album</a>
+          <a class="button button-ghost" href="#how-it-works" title="See how the free preview and paid services fit together">See the alpha flow</a>
+          <button id="hero-sample-button" class="button button-ghost" type="button" title="Open a 6-keepsake synthetic sample album with zero upload">Try a sample album</button>
         </div>
         <ul class="trust-list" aria-label="Alpha privacy guarantees">
           <li>Runs locally in this tab</li>
@@ -84,6 +112,10 @@
       </div>
 
       <form id="album-form" class="intake-card" novalidate>
+        <div class="sample-cta-row">
+          <button id="intake-sample-button" class="button button-secondary" type="button" title="Try ShelfKeep immediately with 6 synthetic sample keepsakes without overwriting any saved album">Try with 6 sample keepsakes</button>
+          <p>No photos handy? Preview page turning, search, notes, and offline HTML export.</p>
+        </div>
         <fieldset class="tier-picker">
           <legend>Choose the album experience</legend>
           <label class="tier-option">
@@ -91,7 +123,7 @@
             <span class="tier-radio" aria-hidden="true"></span>
             <span>
               <strong>Close-enough replica</strong>
-              <small>Free. Loose photos are mounted into a randomly chosen album template.</small>
+              <small>Free. Loose photos are mounted into your chosen (or surprise) album template.</small>
             </span>
             <span class="tier-price">$0</span>
           </label>
@@ -100,9 +132,9 @@
             <span class="tier-radio" aria-hidden="true"></span>
             <span>
               <strong>True-twin preview</strong>
-              <small>Alpha preview of the paid service. Your exact page images stay in order.</small>
+              <small>Alpha preview of the paid service (est. $49-$149/album, ~3-5 business days). Your exact page images stay in order.</small>
             </span>
-            <span class="tier-price">Lab</span>
+            <span class="tier-price">Est. $49+</span>
           </label>
         </fieldset>
 
@@ -160,6 +192,15 @@
             </div>
           </div>
         </div>
+
+        <details class="limits-guide">
+          <summary title="Show tips for mobile memory limits, video formats, and export sizes">Mobile, large album &amp; video tips</summary>
+          <ul>
+            <li>Phones: 20-40 photos per batch is the sweet spot on older phones. Desktop browsers can handle up to 100.</li>
+            <li>Video: H.264 MP4 or WebM works best. If an iPhone HEVC .MOV will not decode in Chrome, re-export it as H.264 MP4 or WebM.</li>
+            <li>Export: the portable HTML album embeds every photo, so file size grows with your album. Expect roughly a few MB per 10 photos, and share it like the originals.</li>
+          </ul>
+        </details>
 
         <div class="twin-cover" id="twin-cover-field" hidden>
           <label class="field">
@@ -232,7 +273,7 @@
       <p id="album-hint" class="album-hint">Use the arrow keys or the controls above to turn pages. Click a photo to add its story.</p>
 
       <details class="album-index" id="album-index" open>
-        <summary>Album index and photo notes</summary>
+        <summary title="Show or hide the thumbnail index and saved notes for every photo">Album index and photo notes</summary>
         <div id="album-index-list" class="album-index-list"></div>
       </details>
     </section>
@@ -253,38 +294,98 @@
           <span class="service-status">Works now</span>
           <h3>Free browser preview</h3>
           <p>Normalize local images, sample a local video, assemble an interactive replica, add notes, and export one portable HTML album.</p>
+          <p class="service-price">$0 - Instant in this tab</p>
         </article>
         <article class="service-card">
           <span class="service-status paid">Paid path</span>
           <h3>True physical twin</h3>
           <p>Use the real cover, page texture, handwriting, sequence, and crop placement. Human review handles the parts automation misses.</p>
+          <p class="service-price">Est. $49-$149 / album - ~3-5 business days</p>
         </article>
         <article class="service-card">
           <span class="service-status">Add-on</span>
           <h3>Photo restoration</h3>
           <p>Bring forward the proven border cleanup, glare repair, color recovery, face-safe restoration, and identity-lock QA workflow.</p>
+          <p class="service-price">Est. $5-$12 / photo - bundle discounts</p>
         </article>
         <article class="service-card">
           <span class="service-status">Add-on</span>
           <h3>Stories and AI notes</h3>
           <p>Opt-in captioning, searchable questions, and family story prompts can run later without blocking the free digitization step.</p>
+          <p class="service-price">Optional add-on - coming soon</p>
         </article>
+      </div>
+
+      <div class="restoration-showcase">
+        <div>
+          <p class="eyebrow">Restoration preview</p>
+          <h3>See what restoration can do</h3>
+          <p>Slide to preview border cleanup, glare repair, color recovery, and identity-lock QA (100% synthetic demo - zero real family photos).</p>
+        </div>
+        <div class="restore-compare" id="restore-compare" style="--split: 50%;">
+          <img class="restore-img restore-after" src="./assets/restoration-after.jpg" alt="Synthetic restored coastal photo without glare or borders" />
+          <img class="restore-img restore-before" src="./assets/restoration-before.jpg" alt="Synthetic raw scanned coastal photo with fade, glare hotspot, fold crease, and borders" />
+          <span class="restore-badge restore-badge-before">Before</span>
+          <span class="restore-badge restore-badge-after">After</span>
+          <input id="restore-slider" class="restore-range" type="range" min="0" max="100" value="50" aria-label="Slide to compare raw scan before and restored photo after" title="Drag to compare the raw scan with the restored photo" />
+        </div>
       </div>
 
       <div class="alpha-note">
         <div>
           <strong>This is a public alpha, not a cloud storage product.</strong>
           <p>Files stay in your browser. The downloadable album contains your photos, so share it as carefully as you would share the originals.</p>
+          <details class="privacy-proof">
+            <summary title="Explain how browser security blocks uploads from this tab">How privacy is enforced (connect-src 'none')</summary>
+            <p>This page ships with a browser-enforced rule, connect-src 'none', that blocks it from making any network request such as uploads or fetches. Even a bug could not send your photos out. To check, open DevTools, go to the Network tab, build an album, and confirm 0 outgoing requests after the page loads.</p>
+          </details>
         </div>
-        <a class="button button-secondary" href="https://github.com/good-enough-productions/shelfkeep-alpha/issues/new?title=ShelfKeep%20alpha%20request" target="_blank" rel="noreferrer">Ask for a true twin or restore</a>
+        <div class="alpha-note-actions">
+          <button id="open-inquiry-dialog" class="button button-primary" type="button" title="Open a simple request form with no GitHub account required">Request a true twin or restoration</button>
+          <a class="alpha-bug-link" href="https://github.com/good-enough-productions/shelfkeep-alpha/issues/new?template=alpha-feedback.md" target="_blank" rel="noreferrer" title="Report a bug on GitHub Issues">Report a bug on GitHub</a>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <span>ShelfKeep Public Alpha v1.0.0</span>
-    <span>No analytics. No cloud upload. No payment collection.</span>
+    <span>ShelfKeep Public Alpha v1.1.0 - Built by Good Enough Productions</span>
+    <span>Browser-enforced connect-src 'none' CSP - your photos never leave this tab.</span>
+    <nav class="footer-links" aria-label="Footer links">
+      <a href="./readme.html" title="Read the plain-English guide to ShelfKeep">Plain-English Guide</a>
+      <a href="https://github.com/good-enough-productions/shelfkeep-alpha/issues" target="_blank" rel="noreferrer" title="Share feedback on GitHub Issues">Feedback</a>
+    </nav>
   </footer>
+
+  <dialog id="inquiry-dialog" class="inquiry-dialog" aria-labelledby="inquiry-heading">
+    <button id="close-inquiry-dialog" class="dialog-close" type="button" aria-label="Close request form" title="Close this request form">&times;</button>
+    <h2 id="inquiry-heading">Request a true twin or restoration</h2>
+    <label class="field">
+      <span>Service</span>
+      <select id="inquiry-service">
+        <option>True physical twin (est. $49-$149/album)</option>
+        <option>Photo restoration (est. $5-$12/photo)</option>
+        <option>Both true twin + restoration</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>How many?</span>
+      <input id="inquiry-count" type="text" maxlength="80" autocomplete="off" placeholder="e.g., 1 album / ~40 photos" />
+    </label>
+    <label class="field">
+      <span>Notes</span>
+      <textarea id="inquiry-notes" rows="3" maxlength="800"></textarea>
+    </label>
+    <label class="field">
+      <span>Your request message</span>
+      <textarea id="inquiry-preview" rows="6" readonly></textarea>
+    </label>
+    <div class="inquiry-actions">
+      <button id="copy-inquiry" class="button button-primary" type="button" title="Copy this request message to your clipboard">Copy request message</button>
+      <a id="mailto-inquiry" class="button button-secondary" href="mailto:" title="Open a draft email with this request message">Open email draft</a>
+      <a id="github-inquiry" class="button button-secondary" href="https://github.com/good-enough-productions/shelfkeep-alpha/issues/new" target="_blank" rel="noreferrer" title="Submit this request as a GitHub Issue">Or submit via GitHub Issue</a>
+    </div>
+  </dialog>
 
   <dialog id="photo-dialog" class="photo-dialog">
     <div class="photo-dialog-frame">
@@ -317,6 +418,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=1.0.0"></script>
+  <script type="module" src="./app.js?v=1.1.0"></script>
 </body>
 </html>
