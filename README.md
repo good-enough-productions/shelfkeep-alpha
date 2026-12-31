@@ -1,0 +1,66 @@
+# ShelfKeep Public Alpha
+
+ShelfKeep turns local photos or a page-flip video into an interactive digital photo album. This alpha is a static GitHub Pages site: files are processed in the visitor's browser and are never sent to a ShelfKeep server.
+
+## Public alpha scope
+
+What works in v1.0.0:
+
+- Select loose photos, a browser-readable image folder, or an MP4/WebM/MOV album video.
+- Normalize photos locally, sort folders naturally, and sample distinct/stable video frames.
+- Build a free close-enough replica in a randomly selected album template.
+- Preview the paid true-twin model by keeping exact page images in upload order.
+- Use cover, double-page, single-page, and photo-by-photo views.
+- Add and persist photo titles and notes with IndexedDB on the same device.
+- Search filenames, titles, and notes.
+- Export a standalone HTML album with images embedded.
+- Use the album with no analytics, sign-in, API key, payment form, or third-party assets.
+
+The alpha is intentionally limited to 100 images, 40 video sample candidates, and one remembered album. The site blocks files it cannot decode rather than reporting a false success.
+
+## What was carried forward from the local prototype
+
+The local ShelfKeep Studio v2.3.0 proved the useful product direction:
+
+- A realistic bookshelf and interactive physical-album metaphor.
+- Video-to-page extraction and quality-aware retake guidance.
+- Digital Clone, Mounted Book, Single Page, Photo-by-Photo, fullscreen, page jump, lightbox, notes, and portable HTML export.
+- OpenCV de-glare, real crop extraction, Gemini-assisted cover matching and captions, voice notes, and BYO-AI restoration in the Python version.
+- A separate v3 photo-restoration pipeline for border cleanup, color recovery, glare repair, CodeFormer/Real-ESRGAN enhancement, and identity-lock QA.
+
+The public alpha deliberately carries only browser-safe pieces. The following remain planned paid or opt-in services:
+
+- Human-assisted true twin matching for the physical cover, paper, handwriting, and exact page composition.
+- Server/OpenCV extraction and median de-glare for difficult videos.
+- Photo restoration with quality review and rollback.
+- LLM captions, story questions, and OCR.
+- Authentication, private family share links, checkout, and durable cloud storage.
+
+## Privacy model
+
+`index.html` does not load analytics or external scripts. Image and video object URLs stay in memory. If "Keep this album in this browser" is selected, image blobs and notes are stored in IndexedDB on that device. "Start over" deletes that saved copy.
+
+A downloaded portable album contains the selected photos as data URLs. Treat the downloaded HTML like the original photo files.
+
+## Local development
+
+No install is required:
+
+```powershell
+Set-Location C:\path\to\shelfkeep-alpha
+py -m http.server 8810
+Start-Process http://127.0.0.1:8810
+```
+
+Run the zero-dependency tests:
+
+```powershell
+npm test
+npm run check
+```
+
+## GitHub Pages deployment
+
+The files at this folder's root are the publishable site. The deployment repo uses `main` at `/`, the same legacy Pages pattern used by the Florida album proof of concept.
+
+The public site intentionally includes `robots.txt` with `Disallow: /` while the alpha is invite/test only.

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+  />
+  <meta
+    name="description"
+    content="ShelfKeep Alpha turns a local video or image folder into a private, interactive digital photo album in your browser."
+  />
+  <meta name="theme-color" content="#2c2824" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23d6b266'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='40' text-anchor='middle' fill='%23211d19'%3ES%3C/text%3E%3C/svg%3E" />
+  <title>ShelfKeep Alpha - Digital Photo Albums in Your Browser</title>
+  <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="ShelfKeep Alpha home">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>ShelfKeep</span>
+      <span class="alpha-pill">Public alpha</span>
+    </a>
+    <nav class="site-nav" aria-label="Site navigation">
+      <a href="#how-it-works">How it works</a>
+      <a id="feedback-link" href="https://github.com/good-enough-productions/shelfkeep-alpha/issues" target="_blank" rel="noreferrer">Feedback</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Private by default. No upload required.</p>
+        <h1>Turn the photos on your device into an album you can actually flip through.</h1>
+        <p class="hero-lede">
+          Start with a page-flip video, a phone full of loose photos, or a folder of scans.
+          ShelfKeep builds a working digital album in this browser, then lets you add the
+          paid services that are worth doing.
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#build">Build an album</a>
+          <a class="button button-ghost" href="#how-it-works">See the alpha flow</a>
+        </div>
+        <ul class="trust-list" aria-label="Alpha privacy guarantees">
+          <li>Runs locally in this tab</li>
+          <li>No account or analytics</li>
+          <li>Download a shareable HTML album</li>
+        </ul>
+      </div>
+
+      <div class="hero-album" aria-label="Illustration of a digital photo album">
+        <div class="hero-shadow"></div>
+        <div class="hero-book">
+          <div class="hero-page hero-page-left">
+            <span class="paper-label">SUMMER 1995</span>
+            <div class="paper-photo photo-one"></div>
+            <div class="paper-photo photo-two"></div>
+          </div>
+          <div class="hero-gutter" aria-hidden="true"></div>
+          <div class="hero-page hero-page-right">
+            <div class="paper-photo photo-three"></div>
+            <span class="paper-note">A day we still talk about.</span>
+            <div class="paper-photo photo-four"></div>
+          </div>
+        </div>
+        <p class="hero-caption">A close-enough album in seconds. A true twin when the memory deserves it.</p>
+      </div>
+    </section>
+
+    <section class="build-section" id="build">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Start here</p>
+          <h2>What are you bringing to the shelf?</h2>
+        </div>
+        <p class="section-copy">
+          The free preview does real work, but the alpha is intentionally limited:
+          100 images, 40 video samples, and one local album at a time.
+        </p>
+      </div>
+
+      <form id="album-form" class="intake-card" novalidate>
+        <fieldset class="tier-picker">
+          <legend>Choose the album experience</legend>
+          <label class="tier-option">
+            <input type="radio" name="album-tier" value="replica" checked />
+            <span class="tier-radio" aria-hidden="true"></span>
+            <span>
+              <strong>Close-enough replica</strong>
+              <small>Free. Loose photos are mounted into a randomly chosen album template.</small>
+            </span>
+            <span class="tier-price">$0</span>
+          </label>
+          <label class="tier-option">
+            <input type="radio" name="album-tier" value="twin" />
+            <span class="tier-radio" aria-hidden="true"></span>
+            <span>
+              <strong>True-twin preview</strong>
+              <small>Alpha preview of the paid service. Your exact page images stay in order.</small>
+            </span>
+            <span class="tier-price">Lab</span>
+          </label>
+        </fieldset>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Album title</span>
+            <input id="album-title" name="album-title" type="text" maxlength="80" autocomplete="off" placeholder="Family Album - 1995" />
+          </label>
+          <label class="field">
+            <span>Replica template</span>
+            <select id="template-select" name="template">
+              <option value="auto">Surprise me (recommended)</option>
+              <option value="garden">Garden cloth</option>
+              <option value="heritage">Heritage leather</option>
+              <option value="midnight">Midnight linen</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="source-picker" role="tablist" aria-label="Choose an upload source">
+          <button id="photos-source-tab" class="source-tab active" type="button" role="tab" aria-selected="true" aria-controls="photo-source-panel" data-source="photos">
+            Photos or folder
+          </button>
+          <button id="video-source-tab" class="source-tab" type="button" role="tab" aria-selected="false" aria-controls="video-source-panel" data-source="video">
+            Album video
+          </button>
+        </div>
+
+        <div id="photo-source-panel" class="source-panel" role="tabpanel" aria-labelledby="photos-source-tab">
+          <div id="photo-dropzone" class="dropzone" tabindex="0">
+            <input id="photo-files" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif" multiple />
+            <input id="folder-files" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif" multiple webkitdirectory directory />
+            <div class="drop-icon" aria-hidden="true">+</div>
+            <div>
+              <strong>Drop photos here</strong>
+              <p id="photo-selection-copy">or choose loose images, scanned pages, or a whole folder.</p>
+            </div>
+            <div class="drop-actions">
+              <button class="button button-secondary" id="choose-photos" type="button">Choose photos</button>
+              <button class="button button-secondary" id="choose-folder" type="button">Choose folder</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="video-source-panel" class="source-panel" role="tabpanel" aria-labelledby="video-source-tab" hidden>
+          <div id="video-dropzone" class="dropzone" tabindex="0">
+            <input id="video-file" class="visually-hidden" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" />
+            <div class="drop-icon video-icon" aria-hidden="true">&#9654;</div>
+            <div>
+              <strong>Drop an album flip-through video here</strong>
+              <p id="video-selection-copy">MP4, WebM, or a browser-readable MOV. Start on the cover and pause on each page; ShelfKeep samples locally.</p>
+            </div>
+            <div class="drop-actions">
+              <button class="button button-secondary" id="choose-video" type="button">Choose video</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="twin-cover" id="twin-cover-field" hidden>
+          <label class="field">
+            <span>Actual album cover (optional for true-twin preview)</span>
+            <input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif" />
+            <small>The paid service uses this as a reference. The alpha renders it directly.</small>
+          </label>
+        </div>
+
+        <div class="form-footer">
+          <label class="remember-option">
+            <input id="remember-album" type="checkbox" checked />
+            <span>Keep this album in this browser so I can resume it</span>
+          </label>
+          <button id="build-album-button" class="button button-primary button-large" type="submit">
+            Build my digital album
+          </button>
+        </div>
+
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+        <div id="build-progress" class="build-progress" role="status" aria-live="polite" hidden>
+          <div class="progress-row">
+            <span id="progress-label">Preparing your album...</span>
+            <span id="progress-percent">0%</span>
+          </div>
+          <progress id="progress-bar" value="0" max="100">0%</progress>
+        </div>
+      </form>
+    </section>
+
+    <section id="album-workspace" class="album-workspace" hidden aria-label="Your digital album">
+      <div class="workspace-heading">
+        <div>
+          <p id="album-eyebrow" class="eyebrow">Close-enough replica</p>
+          <h2 id="album-heading">Your digital album</h2>
+          <p id="album-subheading" class="section-copy"></p>
+        </div>
+        <div class="workspace-actions">
+          <button id="download-album" class="button button-secondary" type="button">Download offline album</button>
+          <button id="clear-album" class="button button-quiet" type="button">Start over</button>
+        </div>
+      </div>
+
+      <div class="album-toolbar">
+        <div class="view-switch" role="group" aria-label="Album view">
+          <button type="button" class="view-button active" data-mode="double">Double page</button>
+          <button type="button" class="view-button" data-mode="single">Single page</button>
+          <button type="button" class="view-button" data-mode="photo">Photo by photo</button>
+        </div>
+        <div class="page-nav">
+          <button id="previous-page" type="button" class="nav-button" aria-label="Previous page">&larr; Prev</button>
+          <label class="visually-hidden" for="page-jump">Jump to page</label>
+          <select id="page-jump" class="page-jump" title="Jump straight to a page or spread"></select>
+          <button id="next-page" type="button" class="nav-button" aria-label="Next page">Next &rarr;</button>
+        </div>
+        <div class="album-tools">
+          <label class="search-box">
+            <span class="visually-hidden">Search album captions and filenames</span>
+            <input id="album-search" type="search" autocomplete="off" placeholder="Search this album" />
+          </label>
+          <button id="fullscreen-button" class="nav-button" type="button">Full screen</button>
+        </div>
+      </div>
+
+      <div id="search-results" class="search-results" hidden></div>
+
+      <div id="album-stage-shell" class="album-stage-shell">
+        <div id="album-stage" class="album-stage"></div>
+      </div>
+      <p id="album-hint" class="album-hint">Use the arrow keys or the controls above to turn pages. Click a photo to add its story.</p>
+
+      <details class="album-index" id="album-index" open>
+        <summary>Album index and photo notes</summary>
+        <div id="album-index-list" class="album-index-list"></div>
+      </details>
+    </section>
+
+    <section class="how-section" id="how-it-works">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">What the alpha proves</p>
+          <h2>Digitize first. Add services only when they help.</h2>
+        </div>
+        <p class="section-copy">
+          ShelfKeep is designed to separate the quick, private capture step from the
+          expensive, expert-assisted work.
+        </p>
+      </div>
+      <div class="service-grid">
+        <article class="service-card live-card">
+          <span class="service-status">Works now</span>
+          <h3>Free browser preview</h3>
+          <p>Normalize local images, sample a local video, assemble an interactive replica, add notes, and export one portable HTML album.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-status paid">Paid path</span>
+          <h3>True physical twin</h3>
+          <p>Use the real cover, page texture, handwriting, sequence, and crop placement. Human review handles the parts automation misses.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-status">Add-on</span>
+          <h3>Photo restoration</h3>
+          <p>Bring forward the proven border cleanup, glare repair, color recovery, face-safe restoration, and identity-lock QA workflow.</p>
+        </article>
+        <article class="service-card">
+          <span class="service-status">Add-on</span>
+          <h3>Stories and AI notes</h3>
+          <p>Opt-in captioning, searchable questions, and family story prompts can run later without blocking the free digitization step.</p>
+        </article>
+      </div>
+
+      <div class="alpha-note">
+        <div>
+          <strong>This is a public alpha, not a cloud storage product.</strong>
+          <p>Files stay in your browser. The downloadable album contains your photos, so share it as carefully as you would share the originals.</p>
+        </div>
+        <a class="button button-secondary" href="https://github.com/good-enough-productions/shelfkeep-alpha/issues/new?title=ShelfKeep%20alpha%20request" target="_blank" rel="noreferrer">Ask for a true twin or restore</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>ShelfKeep Public Alpha v1.0.0</span>
+    <span>No analytics. No cloud upload. No payment collection.</span>
+  </footer>
+
+  <dialog id="photo-dialog" class="photo-dialog">
+    <div class="photo-dialog-frame">
+      <button id="close-photo-dialog" class="dialog-close" type="button" aria-label="Close photo">&times;</button>
+      <div class="dialog-image-wrap">
+        <img id="dialog-photo" alt="" />
+      </div>
+      <div class="dialog-panel">
+        <div class="dialog-nav">
+          <button id="dialog-previous" class="button button-secondary" type="button">&larr; Previous</button>
+          <span id="dialog-position"></span>
+          <button id="dialog-next" class="button button-secondary" type="button">Next &rarr;</button>
+        </div>
+        <label class="field">
+          <span>Photo title</span>
+          <input id="dialog-title" type="text" maxlength="100" />
+        </label>
+        <label class="field">
+          <span>Story or back-of-photo note</span>
+          <textarea id="dialog-caption" rows="5" maxlength="1200" placeholder="Who is here? Where and when was this taken?"></textarea>
+        </label>
+        <div class="dialog-actions">
+          <button id="download-photo" class="button button-secondary" type="button">Download photo</button>
+          <button id="save-photo-note" class="button button-primary" type="button">Save note</button>
+        </div>
+        <p id="dialog-source" class="dialog-source"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js?v=1.0.0"></script>
+</body>
+</html>

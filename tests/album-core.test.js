@@ -1,0 +1,121 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  buildViewEntries,
+  chooseTemplate,
+  meanFrameDifference,
+  sampleFrameTimes,
+  searchItems,
+  slugify,
+  sortPhotoFiles,
+  titleFromFilename,
+} from "../album-core.js";
+import { buildPortableAlbumDocument } from "../portable-export.js";
+
+test("photo files sort naturally and titleFromFilename stays readable", () => {
+  const files = [
+    { name: "page10.jpg", webkitRelativePath: "Family/page10.jpg" },
+    { name: "page2.jpg", webkitRelativePath: "Family/page2.jpg" },
+    { name: "page1.jpg", webkitRelativePath: "Family/page1.jpg" },
+  ];
+  assert.deepEqual(
+    sortPhotoFiles(files).map((file) => file.name),
+    ["page1.jpg", "page2.jpg", "page10.jpg"],
+  );
+  assert.equal(titleFromFilename("summer-trip_1995.jpeg"), "Summer Trip 1995");
+  assert.equal(slugify("  Family & Friends!  "), "family-friends");
+});
+
+test("video times cover the readable portion without exceeding the alpha limit", () => {
+  const short = sampleFrameTimes(0.2);
+  assert.equal(short.length, 1);
+  assert.equal(short[0], 0.05);
+
+  const long = sampleFrameTimes(300);
+  assert.equal(long.length, 40);
+  assert.ok(long[0] >= 0);
+  assert.ok(long.at(-1) < 300);
+  assert.ok(long.every((time, index) => index === 0 || time > long[index - 1]));
+});
+
+test("frame difference rejects identical signatures and scores changed frames", () => {
+  const left = new Uint8Array([0, 80, 160, 255]);
+  assert.equal(meanFrameDifference(left, new Uint8Array(left)), 0);
+  assert.ok(meanFrameDifference(left, new Uint8Array([255, 160, 80, 0])) > 0.4);
+  assert.equal(meanFrameDifference(left, new Uint8Array(2)), 1);
+});
+
+test("templates support explicit choice and deterministic random selection", () => {
+  assert.equal(chooseTemplate("heritage", 0), "heritage");
+  assert.equal(chooseTemplate("auto", 0), "garden");
+  assert.equal(chooseTemplate("auto", 0.99), "midnight");
+});
+
+test("loose-photo view creates cover, spreads, and photo-by-photo entries", () => {
+  const album = {
+    layout: "mounted",
+    items: Array.from({ length: 10 }, (_, index) => ({ id: `p-${index}` })),
+  };
+  const spreads = buildViewEntries(album, "double");
+  assert.equal(spreads.length, 3);
+  assert.equal(spreads[1].items.length, 8);
+  assert.equal(spreads[2].items.length, 2);
+
+  const single = buildViewEntries(album, "single");
+  assert.equal(single.length, 4);
+  assert.equal(single[1].items.length, 4);
+
+  const photos = buildViewEntries(album, "photo");
+  assert.equal(photos.length, 11);
+  assert.equal(photos[1].kind, "photo");
+});
+
+test("page-scan twin keeps exact uploaded order", () => {
+  const album = {
+    layout: "page-scan",
+    items: [
+      { id: "cover-page", pageLabel: "Page 1" },
+      { id: "inside-page", pageLabel: "Page 2" },
+    ],
+  };
+  const entries = buildViewEntries(album, "double");
+  assert.deepEqual(entries.slice(1).map((entry) => entry.items[0].id), ["cover-page", "inside-page"]);
+});
+
+test("search matches filenames, titles, and notes with all query terms", () => {
+  const items = [
+    { title: "Beach 1995", caption: "Family at Daytona", sourceName: "scan-01.jpg" },
+    { title: "Birthday", caption: "Maezie turns six", sourceName: "party.png" },
+  ];
+  assert.deepEqual(searchItems(items, "daytona family").map((item) => item.title), ["Beach 1995"]);
+  assert.deepEqual(searchItems(items, "party"), items.slice(1));
+  assert.deepEqual(searchItems(items, ""), []);
+});
+
+test("portable export embeds album data without allowing closing-script injection", () => {
+  const album = {
+    title: "</script><script>alert('x')</script>",
+    tier: "replica",
+    layout: "mounted",
+    sourceType: "photos",
+    templateId: "garden",
+    cover: { dataUrl: "data:image/jpeg;base64,AAA", title: "Cover" },
+    items: [{
+      id: "item-1",
+      title: "Grandma & Grandpa",
+      caption: "A favorite day",
+      sourceName: "photo.jpg",
+      pageLabel: "Page 1",
+      width: 1200,
+      height: 800,
+      dataUrl: "data:image/jpeg;base64,BBB",
+    }],
+  };
+  const html = buildPortableAlbumDocument(album);
+  assert.match(html, /Portable ShelfKeep album/);
+  assert.match(html, /Double page/);
+  assert.match(html, /data:image\/jpeg;base64,BBB/);
+  assert.doesNotMatch(html, /<script>alert\('x'\)<\/script>/);
+  assert.match(html, /&lt;\/script&gt;&lt;script&gt;/);
+});
