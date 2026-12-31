@@ -1,10 +1,15 @@
 import {
+  EXPORT_PRESETS,
   MAX_IMAGES,
   MAX_VIDEO_SAMPLES,
   TEMPLATES,
+  buildShareWarningText,
   buildViewEntries,
   chooseTemplate,
+  countHeicFiles,
+  detectVideoCodecHint,
   escapeHtml,
+  estimateExportBytes,
   formatBytes,
   formatVideoPreflight,
   mapPositionAcrossModes,
@@ -18,12 +23,13 @@ import {
 import { buildPortableAlbumDocument } from "./portable-export.js";
 import { createSampleAlbumBlobs } from "./sample-album.js";
 
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.3.0";
 const DB_NAME = "shelfkeep-public-alpha";
 const DB_STORE = "albums";
 const MAX_VIDEO_BYTES = 1.5 * 1024 ** 3;
 const MAX_IMAGE_BATCH_BYTES = 1024 ** 3;
 const LARGE_EXPORT_BYTES = 120 * 1024 ** 2;
+const EXPORT_NOTE_BYTES = 15 * 1024 ** 2;
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "avif"]);
 const VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "m4v"]);
 const TILTS = [-0.7, 0.5, -0.35, 0.8];
@@ -38,10 +44,11 @@ const state = {
   mode: "double",
   position: 0,
   lightboxIndex: 0,
+  exportPreset: "full",
   objectUrls: new Set(),
   remember: true,
   previousRemember: null,
-  lastRemoved: null,
+  removedStack: [],
   lastDialogTrigger: null,
   busy: false,
 };
@@ -75,6 +82,7 @@ const elements = {
   albumHeading: document.getElementById("album-heading"),
   albumSubheading: document.getElementById("album-subheading"),
   stage: document.getElementById("album-stage"),
+  stageShell: document.getElementById("album-stage-shell"),
   pageJump: document.getElementById("page-jump"),
   previousPage: document.getElementById("previous-page"),
   nextPage: document.getElementById("next-page"),
@@ -83,10 +91,13 @@ const elements = {
   searchResults: document.getElementById("search-results"),
   indexList: document.getElementById("album-index-list"),
   fullscreen: document.getElementById("fullscreen-button"),
+  exportPreset: document.getElementById("export-preset"),
+  exportSizeNote: document.getElementById("export-size-note"),
+  copyShareNote: document.getElementById("copy-share-note"),
   downloadAlbum: document.getElementById("download-album"),
   clearAlbum: document.getElementById("clear-album"),
   dialog: document.getElementById("photo-dialog"),
-  dialogPhoto: document.getElementById("dialog-photo"),
+  dialogImageWrap: document.getElementById("dialog-image-wrap"),
   dialogTitle: document.getElementById("dialog-title"),
   dialogCaption: document.getElementById("dialog-caption"),
   dialogPosition: document.getElementById("dialog-position"),
@@ -112,6 +123,7 @@ const elements = {
   mailtoInquiry: document.getElementById("mailto-inquiry"),
   inquirySource: document.getElementById("inquiry-source"),
   workspaceTemplate: document.getElementById("workspace-template"),
+  photoPreflight: document.getElementById("photo-preflight"),
   videoPreflight: document.getElementById("video-preflight"),
   frameCuration: document.getElementById("frame-curation"),
   curationCount: document.getElementById("curation-count"),
@@ -181,6 +193,7 @@ function setBusy(busy) {
   elements.buildButton.disabled = busy;
   elements.downloadAlbum.disabled = busy;
   elements.buildButton.textContent = busy ? "Building locally..." : "Build my digital album";
+  if (!busy && state.album) updateExportEstimate();
 }
 
 function tierValue() {
@@ -215,31 +228,54 @@ function setSource(source) {
 function updatePhotoSelection(files) {
   const accepted = sortPhotoFiles(files).filter(isSupportedImage);
   const rejected = Array.from(files || []).filter((file) => !isSupportedImage(file));
-  if (rejected.length) {
+  const heicCount = countHeicFiles(rejected);
+  if (heicCount > 0) {
+    const otherRejected = rejected.length - heicCount;
+    const suffix = otherRejected > 0 ? ` Also skipped ${otherRejected} other unsupported file${otherRejected === 1 ? "" : "s"}.` : "";
+    showFormError(`Skipped ${heicCount} iPhone HEIC/HEIF photo${heicCount === 1 ? "" : "s"} — export or share as JPG, PNG, WebP, or AVIF so this browser can process them locally.${suffix}`);
+  } else if (rejected.length) {
     showFormError(`Skipped ${rejected.length} unsupported file${rejected.length === 1 ? "" : "s"}. Choose JPG, PNG, WebP, or AVIF images.`);
   } else {
     showFormError("");
   }
+  const clearPhotoPreflight = () => {
+    if (!elements.photoPreflight) return;
+    elements.photoPreflight.textContent = "";
+    elements.photoPreflight.classList.remove("is-warning");
+    elements.photoPreflight.hidden = true;
+  };
   if (accepted.length > MAX_IMAGES) {
     state.selection.photos = [];
-    elements.photoSelectionCopy.textContent = `The alpha accepts up to ${MAX_IMAGES} images at a time.`;
+    clearPhotoPreflight();
+    elements.photoSelectionCopy.textContent = `The beta accepts up to ${MAX_IMAGES} images at a time.`;
     showFormError(`This selection contains ${accepted.length} images. Please choose ${MAX_IMAGES} or fewer.`);
     return;
   }
   const bytes = selectedTotalBytes(accepted);
   if (bytes > MAX_IMAGE_BATCH_BYTES) {
     state.selection.photos = [];
-    elements.photoSelectionCopy.textContent = "This folder is too large for the browser-only alpha.";
-    showFormError(`The selected images total ${formatBytes(bytes)}. Keep one batch below 1 GB for this alpha.`);
+    clearPhotoPreflight();
+    elements.photoSelectionCopy.textContent = "This folder is too large for the browser-only beta.";
+    showFormError(`The selected images total ${formatBytes(bytes)}. Keep one batch below 1 GB for this beta.`);
     return;
   }
   state.selection.photos = accepted;
   if (!accepted.length) {
+    clearPhotoPreflight();
     elements.photoSelectionCopy.textContent = "or choose loose images, scanned pages, or a whole folder.";
     return;
   }
   const sourceName = accepted[0].webkitRelativePath?.split("/")[0];
   elements.photoSelectionCopy.textContent = `${accepted.length} image${accepted.length === 1 ? "" : "s"} selected${sourceName ? ` from ${sourceName}` : ""} - ${formatBytes(bytes)}.`;
+  if (elements.photoPreflight) {
+    if (accepted.length > 40 || bytes > 150 * 1024 * 1024) {
+      elements.photoPreflight.textContent = `Large batch (${accepted.length} photos, ${formatBytes(bytes)}): older phones run smoothest at 20–40 photos per batch. ShelfKeep will automatically downscale images to protect browser memory.`;
+      elements.photoPreflight.classList.add("is-warning");
+      elements.photoPreflight.hidden = false;
+    } else {
+      clearPhotoPreflight();
+    }
+  }
   if (!elements.title.value.trim()) elements.title.value = inferTitle(accepted);
 }
 
@@ -251,12 +287,13 @@ function updateVideoPreflight(file) {
     elements.videoPreflight.hidden = true;
     return;
   }
+  const codecHint = detectVideoCodecHint(file.name);
   const probeUrl = URL.createObjectURL(file);
   const probe = document.createElement("video");
   probe.preload = "metadata";
   probe.muted = true;
   elements.videoPreflight.textContent = `Checking ${file.name} (${formatBytes(file.size)}) locally...`;
-  elements.videoPreflight.classList.remove("is-warning");
+  elements.videoPreflight.classList.toggle("is-warning", Boolean(codecHint));
   elements.videoPreflight.hidden = false;
   const cleanup = () => {
     probe.removeAttribute("src");
@@ -269,7 +306,7 @@ function updateVideoPreflight(file) {
   metadataPromise
     .then(() => {
       if (state.selection.video !== file) return;
-      const info = formatVideoPreflight(probe.duration, file.size, MAX_VIDEO_SAMPLES);
+      const info = formatVideoPreflight(probe.duration, file.size, MAX_VIDEO_SAMPLES, file.name);
       const base = `Detected ${info.durationLabel} video — ShelfKeep will sample up to ${info.sampleCount} frames (~1 every ${info.spacingSeconds}s).`;
       elements.videoPreflight.textContent = info.warning ? `${base} ${info.warning}` : base;
       elements.videoPreflight.classList.toggle("is-warning", Boolean(info.warning));
@@ -277,7 +314,8 @@ function updateVideoPreflight(file) {
     })
     .catch(() => {
       if (state.selection.video !== file) return;
-      elements.videoPreflight.textContent = "Could not preview video length before building (try an H.264 MP4 or WebM if Chrome cannot decode this file).";
+      const fallback = codecHint || "Could not preview video length before building (try an H.264 MP4 or WebM if Chrome cannot decode this file).";
+      elements.videoPreflight.textContent = codecHint ? `Could not preview video length before building. ${fallback}` : fallback;
       elements.videoPreflight.classList.add("is-warning");
       elements.videoPreflight.hidden = false;
     })
@@ -443,8 +481,11 @@ async function extractVideoAlbum(file) {
     video.load();
     await metadataReady;
 
-    if (!Number.isFinite(video.duration) || video.duration <= 0 || !video.videoWidth || !video.videoHeight) {
-      throw new Error("This video has no readable duration or picture track.");
+    if (!Number.isFinite(video.duration) || video.duration <= 0) {
+      throw new Error("This video has no readable duration. Try an H.264 MP4 or WebM video.");
+    }
+    if (!video.videoWidth || !video.videoHeight) {
+      throw new Error("This browser could not decode the video picture track (common with iPhone HEVC .MOV files in Chrome). Try Safari or re-export the clip as an H.264 .MP4.");
     }
 
     const times = sampleFrameTimes(video.duration, MAX_VIDEO_SAMPLES);
@@ -464,7 +505,7 @@ async function extractVideoAlbum(file) {
       await yieldToMain();
       const time = times[index];
       setProgress(
-        `Scanning local video frame ${index + 1} of ${times.length}...`,
+        `Scanning frame ${index + 1} of ${times.length} (checking sharpness)...`,
         7 + (index / times.length) * 80,
       );
 
@@ -549,6 +590,7 @@ async function extractVideoAlbum(file) {
 
     const pages = candidates.length > 1 ? candidates.slice(1) : candidates;
     if (!cover) cover = pages[0];
+    setProgress(`Finalizing cover and ${pages.length} page${pages.length === 1 ? "" : "s"}...`, 92);
     return {
       cover,
       items: pages,
@@ -590,14 +632,14 @@ function loadImageElement(blob) {
   });
 }
 
-async function normalizeImage(file, maxDimension) {
+async function normalizeImage(file, maxDimension, quality = 0.89) {
   const bitmap = await decodeBitmap(file);
   const image = bitmap || await loadImageElement(file);
   const width = Number(bitmap?.width || image.naturalWidth || image.width || 0);
   const height = Number(bitmap?.height || image.naturalHeight || image.height || 0);
   if (!width || !height) {
     bitmap?.close();
-    throw new Error(`${file.name}: the image has no readable width or height.`);
+    throw new Error(`${file.name || "image"}: the image has no readable width or height.`);
   }
 
   const scale = Math.min(1, maxDimension / Math.max(width, height));
@@ -612,7 +654,7 @@ async function normalizeImage(file, maxDimension) {
 
   const outWidth = canvas.width;
   const outHeight = canvas.height;
-  const blob = await canvasBlob(canvas, "image/jpeg", 0.89);
+  const blob = await canvasBlob(canvas, "image/jpeg", quality);
   releaseCanvas(canvas);
   return { blob, width: outWidth, height: outHeight };
 }
@@ -678,6 +720,7 @@ function serializableAlbum(album) {
     createdAt: album.createdAt,
     updatedAt: album.updatedAt,
     remember: Boolean(state.remember),
+    videoStats: album.videoStats || null,
     cover: album.cover
       ? {
           blob: album.cover.blob,
@@ -694,6 +737,7 @@ function serializableAlbum(album) {
       pageLabel: item.pageLabel,
       sourceName: item.sourceName,
       timestamp: item.timestamp,
+      needsReview: Boolean(item.needsReview),
       width: item.width,
       height: item.height,
       blob: item.blob,
@@ -847,7 +891,7 @@ async function buildAlbum() {
         : null,
     };
 
-    state.lastRemoved = null;
+    state.removedStack = [];
     state.remember = elements.remember.checked;
     state.previousRemember = null;
     state.album = hydrateAlbum(album);
@@ -1031,6 +1075,36 @@ function updateAlbumSubheading() {
   elements.albumSubheading.textContent = `${sourceCopy}. ${template.name}. No files were uploaded.`;
 }
 
+function updateExportEstimate() {
+  if (!elements.downloadAlbum) return;
+  if (!state.album) {
+    elements.downloadAlbum.textContent = "Download offline album";
+    if (elements.exportSizeNote) {
+      elements.exportSizeNote.textContent = "";
+      elements.exportSizeNote.hidden = true;
+    }
+    return;
+  }
+  const bytes = estimateExportBytes(state.album, state.exportPreset);
+  if (!state.busy) {
+    elements.downloadAlbum.textContent = bytes > 0
+      ? `Download offline album (~${formatBytes(bytes)})`
+      : "Download offline album";
+  }
+  if (elements.exportSizeNote) {
+    if (bytes > EXPORT_NOTE_BYTES) {
+      const hint = state.exportPreset === "full"
+        ? "Switch to \"Smaller for sharing\" to trim file size, or send it via Google Drive/AirDrop instead of email."
+        : "Email attachments often cap around 25 MB — share large albums via Google Drive, iCloud, or AirDrop.";
+      elements.exportSizeNote.textContent = `Estimated offline HTML size: ~${formatBytes(bytes)}. ${hint}`;
+      elements.exportSizeNote.hidden = false;
+    } else {
+      elements.exportSizeNote.textContent = "";
+      elements.exportSizeNote.hidden = true;
+    }
+  }
+}
+
 function renderCuration() {
   if (!elements.frameCuration || !elements.curationList || !elements.curationCount) return;
   const items = state.album?.items || [];
@@ -1041,7 +1115,11 @@ function renderCuration() {
   elements.frameCuration.hidden = false;
   elements.curationCount.textContent = String(items.length);
   if (elements.undoRemoveFrame) {
-    elements.undoRemoveFrame.hidden = !state.lastRemoved;
+    const undoCount = state.removedStack.length;
+    elements.undoRemoveFrame.hidden = undoCount === 0;
+    elements.undoRemoveFrame.textContent = undoCount > 1
+      ? `Undo last removal (${undoCount})`
+      : "Undo last removal";
   }
   const disableRemove = items.length <= 1;
   elements.curationList.innerHTML = items.map((item, index) => `
@@ -1052,6 +1130,10 @@ function renderCuration() {
         <span>${escapeHtml(item.sourceName || item.pageLabel || "")}</span>
         ${item.needsReview ? '<span class="blur-pill">Check blur</span>' : ""}
       </div>
+      <div class="curation-actions curation-order-actions">
+        <button type="button" class="nav-button" data-move-item="${escapeHtml(item.id)}" data-move-delta="-1" ${index === 0 ? "disabled" : ""} aria-label="Move ${escapeHtml(item.title)} earlier" title="Move ${escapeHtml(item.title)} earlier in the album">&larr;</button>
+        <button type="button" class="nav-button" data-move-item="${escapeHtml(item.id)}" data-move-delta="1" ${index === items.length - 1 ? "disabled" : ""} aria-label="Move ${escapeHtml(item.title)} later" title="Move ${escapeHtml(item.title)} later in the album">&rarr;</button>
+      </div>
       <div class="curation-actions">
         <button type="button" class="nav-button" data-set-cover="${escapeHtml(item.id)}" title="Use ${escapeHtml(item.title)} as the album cover">Set cover</button>
         <button type="button" class="nav-button" data-remove-item="${escapeHtml(item.id)}" ${disableRemove ? "disabled" : ""} title="Remove ${escapeHtml(item.title)} from this album">Remove</button>
@@ -1060,13 +1142,30 @@ function renderCuration() {
   `).join("");
 }
 
+async function moveCurationItem(itemId, delta) {
+  const items = state.album?.items || [];
+  const index = itemIndexById(itemId);
+  const nextIndex = index + Number(delta || 0);
+  if (index < 0 || nextIndex < 0 || nextIndex >= items.length || index === nextIndex) return;
+  const [moved] = items.splice(index, 1);
+  items.splice(nextIndex, 0, moved);
+  state.album.updatedAt = new Date().toISOString();
+  renderStage();
+  renderIndex();
+  renderCuration();
+  if (elements.search.value.trim()) showSearchResults(elements.search.value);
+  updateExportEstimate();
+  if (state.album.sourceType !== "sample") await persistOrNotify();
+  showToast(`Moved "${moved.title}" to #${nextIndex + 1}.`);
+}
+
 async function removeCurationItem(itemId) {
   const items = state.album?.items || [];
   if (items.length <= 1) return;
   const index = itemIndexById(itemId);
   if (index < 0) return;
   const [removed] = items.splice(index, 1);
-  state.lastRemoved = { item: removed, index };
+  state.removedStack.push({ item: removed, index });
   state.album.updatedAt = new Date().toISOString();
   const entries = buildViewEntries(state.album, state.mode);
   state.position = Math.max(0, Math.min(state.position, entries.length - 1));
@@ -1074,21 +1173,24 @@ async function removeCurationItem(itemId) {
   renderStage();
   renderIndex();
   renderCuration();
+  if (elements.search.value.trim()) showSearchResults(elements.search.value);
+  updateExportEstimate();
   if (state.album.sourceType !== "sample") await persistOrNotify();
   showToast("Removed frame. Use Undo last removal to bring it back.");
 }
 
 async function undoRemoveCurationItem() {
-  if (!state.album || !state.lastRemoved) return;
-  const { item, index } = state.lastRemoved;
+  if (!state.album || !state.removedStack.length) return;
+  const { item, index } = state.removedStack.pop();
   const safeIndex = Math.max(0, Math.min(index, state.album.items.length));
   state.album.items.splice(safeIndex, 0, item);
-  state.lastRemoved = null;
   state.album.updatedAt = new Date().toISOString();
   updateAlbumSubheading();
   renderStage();
   renderIndex();
   renderCuration();
+  if (elements.search.value.trim()) showSearchResults(elements.search.value);
+  updateExportEstimate();
   if (state.album.sourceType !== "sample") await persistOrNotify();
   showToast(`Restored "${item.title}".`);
 }
@@ -1114,6 +1216,7 @@ async function setCoverFromItem(itemId) {
   }
   state.album.updatedAt = new Date().toISOString();
   renderStage();
+  updateExportEstimate();
   if (state.album.sourceType !== "sample") await persistOrNotify();
   showToast("Updated album cover.");
 }
@@ -1123,6 +1226,7 @@ function renderWorkspace() {
   if (!album) {
     elements.workspace.hidden = true;
     if (elements.frameCuration) elements.frameCuration.hidden = true;
+    updateExportEstimate();
     return;
   }
   elements.workspace.hidden = false;
@@ -1130,6 +1234,9 @@ function renderWorkspace() {
   elements.albumHeading.textContent = album.title;
   if (elements.workspaceTemplate) {
     elements.workspaceTemplate.value = TEMPLATES[album.templateId] ? album.templateId : "garden";
+  }
+  if (elements.exportPreset) {
+    elements.exportPreset.value = EXPORT_PRESETS[state.exportPreset] ? state.exportPreset : "full";
   }
   updateAlbumSubheading();
   elements.search.value = "";
@@ -1140,6 +1247,7 @@ function renderWorkspace() {
   renderStage();
   renderIndex();
   renderCuration();
+  updateExportEstimate();
 }
 
 function ensureStageVisible() {
@@ -1192,8 +1300,12 @@ function openPhoto(itemId) {
 function renderPhotoDialog() {
   const item = state.album?.items[state.lightboxIndex];
   if (!item) return;
-  elements.dialogPhoto.src = item.url;
-  elements.dialogPhoto.alt = item.title;
+  if (elements.dialogImageWrap) {
+    const img = document.createElement("img");
+    img.src = item.url;
+    img.alt = item.title || "Selected album photo";
+    elements.dialogImageWrap.replaceChildren(img);
+  }
   elements.dialogTitle.value = item.title;
   elements.dialogCaption.value = item.caption || "";
   elements.dialogPosition.textContent = `${state.lightboxIndex + 1} of ${state.album.items.length}`;
@@ -1202,8 +1314,33 @@ function renderPhotoDialog() {
   elements.dialogNext.disabled = state.album.items.length < 2;
 }
 
-function movePhotoDialog(amount) {
+async function syncDirtyPhotoEdits({ quiet = true } = {}) {
+  const item = state.album?.items[state.lightboxIndex];
+  if (!item) return false;
+  const nextTitle = elements.dialogTitle.value.trim() || item.title;
+  const nextCaption = elements.dialogCaption.value.trim();
+  if (nextTitle === item.title && nextCaption === (item.caption || "")) return false;
+  item.title = nextTitle;
+  item.caption = nextCaption;
+  state.album.updatedAt = new Date().toISOString();
+  renderStage();
+  renderIndex();
+  renderCuration();
+  if (elements.search.value.trim()) showSearchResults(elements.search.value);
+  if (state.album.sourceType !== "sample") await persistOrNotify();
+  if (!quiet) {
+    showToast(
+      state.album.sourceType === "sample"
+        ? "Note updated for this sample preview."
+        : "Photo story saved locally in this browser.",
+    );
+  }
+  return true;
+}
+
+async function movePhotoDialog(amount) {
   if (!state.album?.items.length) return;
+  await syncDirtyPhotoEdits({ quiet: true });
   state.lightboxIndex = (
     state.lightboxIndex + amount + state.album.items.length
   ) % state.album.items.length;
@@ -1219,8 +1356,14 @@ async function savePhotoStory() {
   renderPhotoDialog();
   renderStage();
   renderIndex();
-  await persistOrNotify();
-  showToast("Photo story saved locally.");
+  renderCuration();
+  if (elements.search.value.trim()) showSearchResults(elements.search.value);
+  if (state.album.sourceType !== "sample") await persistOrNotify();
+  showToast(
+    state.album.sourceType === "sample"
+      ? "Note updated for this sample preview."
+      : "Photo story saved locally in this browser.",
+  );
 }
 
 function downloadBlob(blob, filename) {
@@ -1282,38 +1425,47 @@ function blobToDataUrl(blob) {
   });
 }
 
+async function reencodeBlobCompact(blob) {
+  const preset = EXPORT_PRESETS.compact;
+  const result = await normalizeImage(blob, preset.maxDimension, preset.quality);
+  return result.blob;
+}
+
 async function exportPortableAlbum() {
   if (!state.album) return;
   elements.downloadAlbum.disabled = true;
-  const originalLabel = elements.downloadAlbum.textContent;
+  const presetId = EXPORT_PRESETS[state.exportPreset] ? state.exportPreset : "full";
   elements.downloadAlbum.textContent = "Encoding album...";
 
   try {
-    const blobs = [
-      ...(state.album.cover?.blob ? [state.album.cover.blob] : []),
-      ...state.album.items.map((item) => item.blob),
-    ];
-    const estimatedBytes = blobs.reduce((total, blob) => total + blob.size, 0);
+    const estimatedBytes = estimateExportBytes(state.album, presetId);
     if (
       estimatedBytes > LARGE_EXPORT_BYTES
-      && !window.confirm(`This portable album may be about ${formatBytes(estimatedBytes)} plus the HTML copy. Continue?`)
+      && !window.confirm(`This portable album may be about ${formatBytes(estimatedBytes)}. Continue?`)
     ) {
       return;
     }
 
-    const coverDataUrl = state.album.cover?.blob
-      ? await blobToDataUrl(state.album.cover.blob)
-      : null;
+    let coverDataUrl = null;
+    if (state.album.cover?.blob) {
+      const coverBlob = presetId === "compact"
+        ? await reencodeBlobCompact(state.album.cover.blob)
+        : state.album.cover.blob;
+      coverDataUrl = await blobToDataUrl(coverBlob);
+    }
     const items = [];
     for (let index = 0; index < state.album.items.length; index += 1) {
       await yieldToMain();
       elements.downloadAlbum.textContent = `Encoding ${index + 1}/${state.album.items.length}...`;
       const item = state.album.items[index];
+      const exportBlob = presetId === "compact"
+        ? await reencodeBlobCompact(item.blob)
+        : item.blob;
       items.push({
         ...item,
         url: undefined,
         blob: undefined,
-        dataUrl: await blobToDataUrl(item.blob),
+        dataUrl: await blobToDataUrl(exportBlob),
       });
     }
     const html = buildPortableAlbumDocument({
@@ -1326,14 +1478,35 @@ async function exportPortableAlbum() {
         : null,
       items,
     });
-    downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), `${slugify(state.album.title)}.html`);
-    showToast("Portable album downloaded. Open it in any modern browser.");
+    const outputBlob = new Blob([html], { type: "text/html;charset=utf-8" });
+    downloadBlob(outputBlob, `${slugify(state.album.title)}.html`);
+    showToast(`Portable album downloaded (${formatBytes(outputBlob.size)}). Open it in any modern browser.`);
   } catch (error) {
     showToast(`The portable album could not be exported: ${error.message}`, 6500);
   } finally {
     elements.downloadAlbum.disabled = false;
-    elements.downloadAlbum.textContent = originalLabel;
+    updateExportEstimate();
   }
+}
+
+async function copyShareNote() {
+  if (!state.album) return;
+  const bytes = estimateExportBytes(state.album, state.exportPreset);
+  const text = buildShareWarningText(state.album.title, bytes);
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const temp = document.createElement("textarea");
+    temp.value = text;
+    temp.setAttribute("readonly", "");
+    temp.style.position = "fixed";
+    temp.style.opacity = "0";
+    document.body.append(temp);
+    temp.select();
+    document.execCommand("copy");
+    temp.remove();
+  }
+  showToast("Share note copied. Paste it alongside your downloaded HTML album.");
 }
 
 async function toggleFullscreen() {
@@ -1381,7 +1554,7 @@ async function resetAlbum() {
   revokeAlbumUrls();
   state.album = null;
   state.position = 0;
-  state.lastRemoved = null;
+  state.removedStack = [];
   if (isSample && state.previousRemember !== null) {
     state.remember = state.previousRemember;
     elements.remember.checked = state.previousRemember;
@@ -1392,6 +1565,7 @@ async function resetAlbum() {
   elements.workspace.hidden = true;
   if (elements.frameCuration) elements.frameCuration.hidden = true;
   elements.stage.innerHTML = "";
+  updateExportEstimate();
   if (!isSample) {
     try {
       await clearLocalAlbum();
@@ -1425,7 +1599,7 @@ async function loadSampleAlbum() {
       items: sample.items,
       videoStats: null,
     };
-    state.lastRemoved = null;
+    state.removedStack = [];
     // Never persist samples or overwrite the user's real saved album/preference.
     if (state.previousRemember === null) {
       state.previousRemember = elements.remember.checked;
@@ -1498,6 +1672,10 @@ function bindEvents() {
   });
   elements.openInquiry?.addEventListener("click", () => {
     state.lastDialogTrigger = document.activeElement;
+    if (elements.inquiryCount && !elements.inquiryCount.value.trim() && state.album) {
+      const unit = state.album.layout === "mounted" ? "photos" : "pages";
+      elements.inquiryCount.value = `1 album / ${state.album.items.length} ${unit}`;
+    }
     updateInquiryPreview();
     elements.inquiryDialog?.showModal();
   });
@@ -1523,7 +1701,18 @@ function bindEvents() {
     if (state.album.sourceType !== "sample") await persistOrNotify();
     showToast(`Switched theme to ${TEMPLATES[next].name}.`);
   });
+  elements.exportPreset?.addEventListener("change", () => {
+    const next = elements.exportPreset.value;
+    state.exportPreset = EXPORT_PRESETS[next] ? next : "full";
+    updateExportEstimate();
+  });
+  elements.copyShareNote?.addEventListener("click", () => void copyShareNote());
   elements.curationList?.addEventListener("click", (event) => {
+    const mv = event.target.closest("[data-move-item]");
+    if (mv && !mv.disabled) {
+      void moveCurationItem(mv.dataset.moveItem, Number(mv.dataset.moveDelta));
+      return;
+    }
     const rm = event.target.closest("[data-remove-item]");
     if (rm && !rm.disabled) {
       void removeCurationItem(rm.dataset.removeItem);
@@ -1534,7 +1723,14 @@ function bindEvents() {
   });
   elements.undoRemoveFrame?.addEventListener("click", () => void undoRemoveCurationItem());
   elements.dialog?.addEventListener("close", () => {
+    if (elements.dialogImageWrap) elements.dialogImageWrap.innerHTML = "";
     if (state.lastDialogTrigger?.isConnected) state.lastDialogTrigger.focus();
+  });
+  elements.dialogCaption?.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      void savePhotoStory();
+    }
   });
   elements.copyInquiry?.addEventListener("click", () => void copyInquiry());
   bindDropzoneKeyboard(elements.photoDropzone, elements.photoFiles);
@@ -1586,25 +1782,47 @@ function bindEvents() {
   document.addEventListener("fullscreenchange", updateFullscreenLabel);
   elements.downloadAlbum.addEventListener("click", () => void exportPortableAlbum());
   elements.clearAlbum.addEventListener("click", () => void resetAlbum());
-  elements.dialogPrevious.addEventListener("click", () => movePhotoDialog(-1));
-  elements.dialogNext.addEventListener("click", () => movePhotoDialog(1));
+  elements.dialogPrevious.addEventListener("click", () => void movePhotoDialog(-1));
+  elements.dialogNext.addEventListener("click", () => void movePhotoDialog(1));
   elements.closeDialog.addEventListener("click", () => elements.dialog.close());
   elements.dialog.addEventListener("click", (event) => {
     if (event.target === elements.dialog) elements.dialog.close();
   });
   elements.downloadPhoto.addEventListener("click", downloadCurrentPhoto);
   elements.savePhotoNote.addEventListener("click", () => void savePhotoStory());
+  let touchStartX = null;
+  let touchStartY = null;
+  elements.stageShell?.addEventListener("touchstart", (event) => {
+    if (elements.dialog.open || elements.inquiryDialog?.open || !event.changedTouches?.length) return;
+    touchStartX = event.changedTouches[0].clientX;
+    touchStartY = event.changedTouches[0].clientY;
+  }, { passive: true });
+  elements.stageShell?.addEventListener("touchend", (event) => {
+    if (touchStartX === null || touchStartY === null || elements.dialog.open || elements.inquiryDialog?.open || !event.changedTouches?.length) {
+      touchStartX = null;
+      touchStartY = null;
+      return;
+    }
+    const dx = event.changedTouches[0].clientX - touchStartX;
+    const dy = event.changedTouches[0].clientY - touchStartY;
+    touchStartX = null;
+    touchStartY = null;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      stepPage(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
   document.addEventListener("keydown", (event) => {
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return;
+    if (elements.inquiryDialog?.open) return;
     if (elements.workspace.hidden) return;
     if (event.key === "ArrowLeft") {
       event.preventDefault();
-      if (elements.dialog.open) movePhotoDialog(-1);
+      if (elements.dialog.open) void movePhotoDialog(-1);
       else stepPage(-1);
     }
     if (event.key === "ArrowRight") {
       event.preventDefault();
-      if (elements.dialog.open) movePhotoDialog(1);
+      if (elements.dialog.open) void movePhotoDialog(1);
       else stepPage(1);
     }
     if (event.key === "Escape" && elements.workspace.classList.contains("is-fullscreen")) {

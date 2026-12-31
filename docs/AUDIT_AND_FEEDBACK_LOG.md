@@ -93,6 +93,26 @@ This table maps every finding from Source A (Audit) and Source B (Engineering) t
 
 ---
 
+## 3C. External Audit v1.2.0 + Antigravity Beta-Readiness Audit (v1.2.0 → v1.3.0)
+
+**Audit Doc:** `https://docs.google.com/document/d/1pqF3KEcYpP1N1WYxLOZHAyrATJa9NU4o77ySp6fDvYc/edit` — **v1.2.0 External Audit Scorecard** (First Impression 8/10, IA & Flows 6/10, Visual/Responsive 7/10, Trust 8/10, SEO 5/10, Perf/A11y 6/10) plus Antigravity's internal code/a11y/export audit.
+
+| Finding Source | Issue | v1.3.0 Beta Fix Implemented | Files Changed | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **External D.1** | Empty modal `<img>` (`![]()`) before photo selection. | Removed static `<img id="dialog-photo">` and `<img id="lb-img">`; dynamically mount `<img>` with non-empty `alt` only when modal opens and clear on `close`. | `index.html`, `app.js`, `portable-export.js` | Shipped in v1.3.0 |
+| **External D.2** | No live export MB estimate or share warning before download. | Added `estimateExportBytes()`, `buildShareWarningText()`, live `(~X.X MB)` download button, `#export-size-note` (>15 MB), and 1-click **Copy share note**. | `album-core.js`, `app.js`, `index.html`, `styles.css` | Shipped in v1.3.0 |
+| **External D.3** | No smaller export option for texting/emailing. | Added `#export-preset` (`Full quality` vs. `Smaller for sharing`, 1200px / 0.78 JPEG) with `reencodeBlobCompact()` and final size toast. | `album-core.js`, `app.js`, `index.html`, `styles.css` | Shipped in v1.3.0 |
+| **External D.4** | Hero & tier badges blurred free preview vs. paid service. | Tightened `.hero-lede`, 2 focused hero buttons, changed tier badges to `$0 Free` and `$0 preview` with clear optional service pricing. | `index.html` | Shipped in v1.3.0 |
+| **External D.5** | Manual email handoff lacked visual steps / SLA expectations. | Added 3-step `<ol class="handoff-steps">` (1–2 biz days quote → 3–5 biz days QA → 14-day deletion), auto-prefilled `#inquiry-count`, and `To:` field note (zero hardcoded personal email). | `index.html`, `app.js`, `styles.css` | Shipped in v1.3.0 |
+| **External D.6** | Inline batch/HEVC guidance hidden only in `<details>`. | Added `countHeicFiles()`, `detectVideoCodecHint()`, `#photo-preflight` (>40 photos / >150 MB), `.MOV`/`.M4V` warning in `formatVideoPreflight()`, and video decode error guidance. | `album-core.js`, `app.js`, `index.html` | Shipped in v1.3.0 |
+| **External D.7** | SEO metadata enrichment & `robots.txt` sitemap pointer. | Enriched `WebApplication` JSON-LD (`softwareVersion: 1.3.0`, `isAccessibleForFree`, `featureList`), added `FAQPage` JSON-LD, added `Sitemap:` to `robots.txt`. (`noindex,nofollow` & `Disallow: /` remain gated for Issue #1.) | `index.html`, `robots.txt` | Shipped in v1.3.0 |
+| **Antigravity E.1** | Exported portable HTML lacked its own CSP header. | Added strict `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'` meta tag. | `portable-export.js` | Shipped in v1.3.0 |
+| **Antigravity E.2** | Unsaved note edits lost on Prev/Next; missing `aria-label`s; arrow keys leaked behind `#inquiry-dialog`. | Added `syncDirtyPhotoEdits()`, `Ctrl+Enter` save, honest sample toast, backdrop click-to-close in export, clickable `scan`/`photo` views in export, `#inquiry-dialog` key guard, and missing `aria-label`/`aria-labelledby` attributes. | `app.js`, `portable-export.js`, `index.html` | Shipped in v1.3.0 |
+| **Antigravity E.3** | Single-item undo only, no frame reordering, search/curation desync, missing `needsReview` persistence. | Upgraded to multi-step `removedStack`, added `←`/`→` reorder buttons, synced search/curation on edits, persisted `needsReview` & `videoStats` in IndexedDB, added touch swipe navigation in app & export. | `app.js`, `portable-export.js`, `styles.css` | Shipped in v1.3.0 |
+| **Antigravity E.4** | Stale docs (`README.md`, `readme.html`, `PROJECT_DOSSIER.md`). | Synced all docs to Public Beta v1.3.0 and fixed stale "randomly selected" / GitHub Issue inquiry copy. | `README.md`, `readme.html`, `CHANGELOG.md`, `package.json`, `docs/` | Shipped in v1.3.0 |
+
+---
+
 ## 4. Pre-Launch SEO Flip Checklist
 
 When exiting the invite-only alpha and preparing for public launch, execute the following exact 2-line switch:

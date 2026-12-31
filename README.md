@@ -1,24 +1,25 @@
-# ShelfKeep Public Alpha
+# ShelfKeep Public Beta
 
-ShelfKeep turns local photos or a page-flip video into an interactive digital photo album. This alpha is a static GitHub Pages site: files are processed in the visitor's browser and are never sent to a ShelfKeep server.
+ShelfKeep turns local photos or a page-flip video into an interactive digital photo album. This beta is a static GitHub Pages site: files are processed in the visitor's browser and are never sent to a ShelfKeep server.
 
-## Public alpha scope
+## Public beta scope
 
-What works in v1.2.0 (see `CHANGELOG.md`):
+What works in v1.3.0 (see `CHANGELOG.md`):
 
 - Sample mode: try 6 synthetic keepsakes with zero upload, respecting your selected tier and template without ever overwriting or clearing a saved album.
-- Video pre-flight & frame curation: shows duration, sample spacing, Google Photos/iCloud download tip, mobile size guidance, blur flags, **Set cover**, **Remove**, and **Undo last removal**.
-- Reading-position preservation across **Double page**, **Single page**, and **Photo by photo** (both in-app and in exported offline HTML albums), live theme switcher, auto-scroll, and CSS fullscreen fallback.
+- Photo/video pre-flight & frame curation: flags iPhone HEIC files, QuickTime `.MOV`/`.M4V` codecs, large batches, duration/sample spacing, and blurry shots; supports **←/→ reorder**, **Set cover**, **Remove**, and multi-step **Undo last removal**.
+- Export size transparency & sharing preset: live `(~X.X MB)` estimate on the download button, **Full quality** vs. **Smaller for sharing** (1200px / 0.78 JPEG), large-export note, strict zero-network CSP inside exported HTML files, and 1-click **Copy share note**.
+- Reading-position preservation across **Double page**, **Single page**, and **Photo by photo** (both in-app and in exported offline HTML albums), touch swipe navigation, live theme switcher, auto-scroll, and CSS fullscreen fallback.
 - Before/after restoration slider using a 100% synthetic demo image pair.
-- Private inquiry dialog (copy message or email draft—no public GitHub posting, 14-day retention policy, optional attribution).
-- WCAG AA text contrast, 44px mobile tap targets, and privacy-first colophon in exported offline HTML albums.
+- Private 3-step inquiry dialog (auto-prefills photo/page count, shows quote → craft/QA → 14-day deletion, copies message or opens email draft with no public GitHub posting).
+- WCAG AA text contrast, 44px mobile tap targets, lazy lightbox `<img>` mounting (no empty image slots), `WebApplication` + `FAQPage` JSON-LD, and privacy-first colophon in exported offline HTML albums.
 - Plain-English guide at `readme.html`.
 - Roadmap backlog tracked as GitHub Issues (`#1`–`#7`) on `good-enough-productions/shelfkeep-alpha`.
 - Audit and research docs: `docs/AUDIT_AND_FEEDBACK_LOG.md`, `docs/PROJECT_DOSSIER.md`, and `docs/GNB_RESEARCH_SYNTHESIS.md`.
 
 - Select loose photos, a browser-readable image folder, or an MP4/WebM/MOV album video.
 - Normalize photos locally, sort folders naturally, and sample distinct/stable video frames.
-- Build a free close-enough replica in a randomly selected album template.
+- Build a free close-enough replica in your chosen (or surprise) album template.
 - Preview the paid true-twin model by keeping exact page images in upload order.
 - Use cover, double-page, single-page, and photo-by-photo views.
 - Add and persist photo titles and notes with IndexedDB on the same device.

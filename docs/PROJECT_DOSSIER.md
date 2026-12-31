@@ -1,6 +1,6 @@
 # ShelfKeep — Full Project Dossier (Strategic, Technical & Research Brief)
 
-**Updated:** 2026-12-30 | **Current Public Release:** ShelfKeep Public Alpha v1.1.0 | **Studio:** Good Enough Productions
+**Updated:** 2026-12-30 | **Current Public Release:** ShelfKeep Public Beta v1.3.0 | **Studio:** Good Enough Productions
 
 ---
 
@@ -17,19 +17,19 @@ ShelfKeep helps families turn **physical keepsakes that aren't already digital**
 
 ## 2. Three-Layer Product Architecture
 
-### Layer A — ShelfKeep Public Alpha v1.1.0 (Live Free Wedge)
+### Layer A — ShelfKeep Public Beta v1.3.0 (Live Free Wedge)
 - **Live URL:** https://good-enough-productions.github.io/shelfkeep-alpha/
 - **Repository:** https://github.com/good-enough-productions/shelfkeep-alpha
 - **Stack:** Zero-dependency static HTML, CSS, and ES Modules hosted on GitHub Pages (`$0/mo`). Strict Content Security Policy (`connect-src 'none'; form-action 'none'; object-src 'none'`).
 - **Shipped Capabilities:**
-  - Loose photo, folder (natural sort), and MP4/WebM/MOV flip-through video capture (client-side pause/motion sampling).
-  - 1-click **6-keepsake synthetic sample mode** (`sample-album.js`, zero upload, never overwrites saved albums).
-  - Free **Close-enough replica** (3 themes: Garden cloth, Heritage leather, Midnight linen) and **True-twin exact-page preview**.
-  - Interactive Double-page, Single-page, Photo-by-photo, Fullscreen, IndexedDB single-album resume, live search across filenames/titles/notes, photo story modal, and single-file portable HTML export.
+  - Loose photo, folder (natural sort), and MP4/WebM/MOV flip-through video capture with HEIC, `.MOV` codec, and large-batch pre-flight warnings.
+  - 1-click **6-keepsake synthetic sample mode** (`sample-album.js`, zero upload, respects selected tier/template, never overwrites saved albums).
+  - Free **Close-enough replica** (3 themes: Garden cloth, Heritage leather, Midnight linen) and **True-twin exact-page preview** (`$0 preview`).
+  - Interactive Double-page, Single-page, Photo-by-photo (preserving position across modes), touch swipe, Fullscreen CSS fallback, IndexedDB resume (with `needsReview` & `videoStats`), live search, photo story modal (auto-saves dirty edits on Prev/Next, `Ctrl+Enter` save, lazy `<img>` mounting), frame reordering, multi-step Undo, live MB export estimate, **Full quality** vs. **Smaller for sharing** export presets, 1-click **Copy share note**, and strict zero-network CSP inside exported HTML files.
   - Synthetic before/after restoration comparison slider (`assets/restoration-before.jpg` / `assets/restoration-after.jpg`).
-  - Non-technical inquiry modal (service picker, count, notes, Copy / `mailto:` draft / optional GitHub Issue).
+  - Private 3-step inquiry modal (auto-prefills photo/page count, quote → craft/QA → 14-day deletion policy, Copy / `mailto:` draft, zero public GitHub posting).
   - WCAG AA contrast (`#655e53` muted, `#7c5b24` gold-dark), `>=44px` mobile tap targets, keyboard dropzones, canvas buffer cleanup, event-loop yields, low-memory dimension caps.
-  - Pre-launch SEO foundations ready (`canonical`, OpenGraph `og-preview.png`, Twitter Card, `WebApplication` JSON-LD, `sitemap.xml`), with alpha `noindex,nofollow` and `robots.txt` `Disallow: /` intentionally active until public launch.
+  - Pre-launch SEO foundations ready (`canonical`, OpenGraph `og-preview.png`, Twitter Card, `WebApplication` + `FAQPage` JSON-LD, `sitemap.xml`, `Sitemap:` in `robots.txt`), with pre-launch `noindex,nofollow` and `Disallow: /` intentionally active until public launch (Issue #1).
 - **Hard Alpha Limits:** 100 images, 40 video sample candidates, 1 GB image batch, 1.5 GB video file, 1 remembered local album.
 
 ### Layer B — ShelfKeep Studio v2.3.0 (Local Prototype)

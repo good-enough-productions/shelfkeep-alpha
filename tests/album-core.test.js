@@ -2,8 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  EXPORT_PRESETS,
+  buildShareWarningText,
   buildViewEntries,
   chooseTemplate,
+  countHeicFiles,
+  detectVideoCodecHint,
+  estimateExportBytes,
   formatVideoPreflight,
   mapPositionAcrossModes,
   meanFrameDifference,
@@ -197,4 +202,62 @@ test("portable export embeds album data without allowing closing-script injectio
   assert.match(html, /data:image\/jpeg;base64,BBB/);
   assert.doesNotMatch(html, /<script>alert\('x'\)<\/script>/);
   assert.match(html, /&lt;\/script&gt;&lt;script&gt;/);
+});
+
+test("estimateExportBytes and buildShareWarningText reflect preset and privacy", () => {
+  assert.equal(estimateExportBytes(null, "full"), 0);
+  const album = {
+    title: "Summer 1995",
+    cover: { blob: { size: 200_000 } },
+    items: [
+      { blob: { size: 400_000 } },
+      { blob: { size: 400_000 } },
+    ],
+  };
+  const full = estimateExportBytes(album, "full");
+  const compact = estimateExportBytes(album, "compact");
+  assert.ok(full > 1_000_000);
+  assert.ok(compact < full && compact > 0);
+  assert.equal(EXPORT_PRESETS.compact.maxDimension, 1200);
+
+  const note = buildShareWarningText("Summer 1995", compact);
+  assert.ok(note.includes("Summer 1995"));
+  assert.ok(note.includes(".html"));
+  assert.ok(note.includes("no login needed"));
+  assert.ok(note.includes("only with people you trust"));
+});
+
+test("detectVideoCodecHint, countHeicFiles, and .mov preflight warn clearly", () => {
+  assert.ok(detectVideoCodecHint("album.MOV").includes("QuickTime .MOV"));
+  assert.ok(detectVideoCodecHint("clip.m4v").includes("H.264"));
+  assert.equal(detectVideoCodecHint("album.mp4"), "");
+
+  const files = [
+    { name: "IMG_001.HEIC", type: "" },
+    { name: "IMG_002.jpg", type: "image/jpeg" },
+    { name: "photo.bin", type: "image/heif" },
+  ];
+  assert.equal(countHeicFiles(files), 2);
+
+  const preflight = formatVideoPreflight(90, 20 * 1024 * 1024, 40, "IMG_001.mov");
+  assert.equal(preflight.durationLabel, "1:30");
+  assert.ok(preflight.warning.includes("QuickTime .MOV"));
+});
+
+test("portable export ships strict CSP, lazy lightbox image, a11y labels, and touch swipe", () => {
+  const html = buildPortableAlbumDocument({
+    title: "Beta Check",
+    layout: "page-scan",
+    items: [{ id: "a", title: "Sunset", pageLabel: "Page", dataUrl: "data:image/jpeg;base64,AA==" }],
+  });
+  assert.ok(html.includes("default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'"));
+  assert.ok(!html.includes('id="lb-img"'));
+  assert.ok(html.includes('id="lb-media"'));
+  assert.ok(html.includes('aria-labelledby="lb-title"'));
+  assert.ok(html.includes('aria-label="Next page"'));
+  assert.ok(html.includes('aria-label="Previous photo"'));
+  assert.ok(html.includes('aria-label="Next photo"'));
+  assert.ok(html.includes('touchstart'));
+  assert.ok(html.includes('event.target===lightbox'));
+  assert.ok(html.includes('document.getElementById("lb-media").innerHTML=""'));
 });

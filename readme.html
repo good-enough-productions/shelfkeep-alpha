@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ShelfKeep Public Alpha v1.2.0 — Plain-English Guide</title>
+  <title>ShelfKeep Public Beta v1.3.0 — Plain-English Guide</title>
   <style>
     :root {
       --bg: #f3eee6;
@@ -90,13 +90,13 @@
 <div class="wrap">
   <header>
     <p class="eyebrow">Good Enough Productions · Plain-English Guide</p>
-    <h1>ShelfKeep Public Alpha v1.2.0</h1>
+    <h1>ShelfKeep Public Beta v1.3.0</h1>
     <p class="lead">Turn physical keepsakes—old photo albums, kids&rsquo; drawings, handwritten recipe cards, and loose prints—into a private digital album you can flip through and save as one offline HTML file, 100% inside your browser.</p>
     <div class="links">
-      <a class="btn btn-primary" href="./index.html" title="Open the local ShelfKeep Alpha app">Open ShelfKeep App</a>
-      <a class="btn btn-sage" href="https://good-enough-productions.github.io/shelfkeep-alpha/" target="_blank" rel="noreferrer" title="Open the live ShelfKeep Alpha site on GitHub Pages">Live Public Alpha</a>
-      <a class="btn" href="./CHANGELOG.md" title="Read what changed in v1.1.0 and v1.0.0">Changelog</a>
-      <a class="btn" href="./docs/AUDIT_AND_FEEDBACK_LOG.md" title="Review the 7.6/10 website audit and Antigravity engineering fixes">Audit &amp; Feedback Log</a>
+      <a class="btn btn-primary" href="./index.html" title="Open the local ShelfKeep Beta app">Open ShelfKeep App</a>
+      <a class="btn btn-sage" href="https://good-enough-productions.github.io/shelfkeep-alpha/" target="_blank" rel="noreferrer" title="Open the live ShelfKeep Beta site on GitHub Pages">Live Public Beta</a>
+      <a class="btn" href="./CHANGELOG.md" title="Read what changed in v1.3.0, v1.2.0, v1.1.0, and v1.0.0">Changelog</a>
+      <a class="btn" href="./docs/AUDIT_AND_FEEDBACK_LOG.md" title="Review the external audits and Antigravity engineering fixes">Audit &amp; Feedback Log</a>
       <a class="btn" href="https://github.com/good-enough-productions/shelfkeep-alpha" target="_blank" rel="noreferrer" title="View the ShelfKeep Alpha GitHub repository">GitHub Repo</a>
       <a class="btn" href="https://drive.google.com/drive/folders/1qrCZ9V2w-ioXA1_qux2Wd7udNQWXoVc9" target="_blank" rel="noreferrer" title="Open the ShelfKeep folder inside Google Drive Active Builds">Drive Active Builds</a>
     </div>
@@ -150,18 +150,18 @@
           <td><span class="pill live">Live in v1.2.0</span></td>
         </tr>
         <tr>
-          <td>Portable single-file HTML export</td>
-          <td>Download one self-contained HTML album with embedded images, search, view modes, and mobile-friendly 44px controls.</td>
-          <td><span class="pill live">Live in v1.2.0</span></td>
+          <td>Portable single-file HTML export + size presets</td>
+          <td>Download one self-contained HTML album (strict zero-network CSP, <strong>Full quality</strong> or <strong>Smaller for sharing</strong>, live MB estimate, and 1-click <strong>Copy share note</strong>).</td>
+          <td><span class="pill live">Live in v1.3.0</span></td>
         </tr>
         <tr>
-          <td>Non-technical request modal</td>
-          <td>Copy a structured request message, open an email draft, or optionally submit a pre-filled GitHub Issue—no GitHub account required.</td>
-          <td><span class="pill live">Live in v1.2.0</span></td>
+          <td>Private 3-step request modal</td>
+          <td>Auto-prefills your photo/page count, shows the 3-step handoff (quote &rarr; craft &amp; QA &rarr; 14-day deletion), and copies a request message or opens an email draft with no GitHub account required.</td>
+          <td><span class="pill live">Live in v1.3.0</span></td>
         </tr>
         <tr>
           <td>Pre-launch SEO foundations</td>
-          <td>Canonical tag, OpenGraph (<code>og-preview.png</code>), Twitter Card, <code>WebApplication</code> JSON-LD, and <code>sitemap.xml</code> ready to flip live.</td>
+          <td>Canonical tag, OpenGraph (<code>og-preview.png</code>), Twitter Card, <code>WebApplication</code> &amp; <code>FAQPage</code> JSON-LD, and <code>sitemap.xml</code> ready to flip live.</td>
           <td><span class="pill road">Noindex Gate</span></td>
         </tr>
         <tr>
@@ -175,14 +175,14 @@
           <td><span class="pill road">Roadmap</span></td>
         </tr>
         <tr>
-          <td>Video pre-flight &amp; frame curation</td>
-          <td>Shows video duration, sample spacing (~1 frame per 4.4s on a 2:55 clip), mobile size tips, Google Photos/iCloud download tip, blur warnings, Set cover, Remove, and Undo.</td>
-          <td><span class="pill live">Live in v1.2.0</span></td>
+          <td>Video/photo pre-flight, reorder &amp; multi-step undo</td>
+          <td>Detects HEIC photos, QuickTime <code>.MOV</code> clips, large batches, duration/sample spacing, and blur warnings; supports <strong>&larr;/&rarr; reorder</strong>, <strong>Set cover</strong>, <strong>Remove</strong>, and multi-step <strong>Undo</strong>.</td>
+          <td><span class="pill live">Live in v1.3.0</span></td>
         </tr>
         <tr>
-          <td>Live theme switcher &amp; sticky-safe viewer</td>
-          <td>Switch Garden cloth, Heritage leather, or Midnight linen right inside an open album; keeps your page position across view modes; CSS fullscreen fallback everywhere.</td>
-          <td><span class="pill live">Live in v1.2.0</span></td>
+          <td>Touch swipe, live theme switcher &amp; sticky-safe viewer</td>
+          <td>Swipe left/right to turn pages; switch Garden cloth, Heritage leather, or Midnight linen live; keeps reading position across view modes; CSS fullscreen fallback everywhere.</td>
+          <td><span class="pill live">Live in v1.3.0</span></td>
         </tr>
         <tr>
           <td>Public roadmap backlog</td>
@@ -203,16 +203,17 @@ Start-Process http://127.0.0.1:8810</pre>
     <p style="margin-top:14px;margin-bottom:0;color:var(--muted);font-size:14px;"><strong>Mobile &amp; large-album tips:</strong> On older phones, 20–40 photos per batch runs fastest. If an iPhone HEVC <code>.mov</code> fails to decode in Chrome, re-export it as H.264 <code>.mp4</code> or try Safari. Large portable HTML exports embed every photo inside one file, so check file size before emailing.</p>
   </div>
 
-  <h2>Keyboard Shortcuts</h2>
+  <h2>Keyboard &amp; Touch Shortcuts</h2>
   <div class="card">
     <ul>
-      <li><code>Left</code> / <code>Right Arrow</code> — Turn album pages or move between photos in the lightbox.</li>
+      <li><code>Left</code> / <code>Right Arrow</code> (or swipe left/right) — Turn album pages or move between photos in the lightbox.</li>
+      <li><code>Ctrl+Enter</code> / <code>Cmd+Enter</code> — Save changes while writing a photo story note.</li>
       <li><code>Enter</code> / <code>Space</code> — Activate the focused photo or video dropzone to pick files.</li>
       <li><code>Esc</code> — Exit full-screen album view or close an open dialog.</li>
     </ul>
   </div>
 
-  <p class="meta">ShelfKeep Public Alpha v1.2.0 · Built by Good Enough Productions · Zero external scripts, fonts, or analytics.</p>
+  <p class="meta">ShelfKeep Public Beta v1.3.0 · Built by Good Enough Productions · Zero external scripts, fonts, or analytics.</p>
 </div>
 </body>
 </html>

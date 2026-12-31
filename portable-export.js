@@ -37,6 +37,7 @@ export function buildPortableAlbumDocument(album) {
   <meta charset="utf-8" />
   <meta name="robots" content="noindex,nofollow" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'" />
   <meta name="theme-color" content="#2c2824" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23d6b266'/%3E%3Ctext x='32' y='44' font-size='40' text-anchor='middle' fill='%23211d19'%3ES%3C/text%3E%3C/svg%3E" />
   <title>${pageTitle} - ShelfKeep Album</title>
@@ -55,7 +56,7 @@ export function buildPortableAlbumDocument(album) {
     .page{position:relative;display:grid;min-height:540px;align-content:center;gap:16px;padding:28px;background:var(--paper);box-shadow:inset 0 0 18px rgba(58,39,20,.1)}.page.left{padding-right:48px;box-shadow:inset -12px 0 18px rgba(58,39,20,.12)}.page.right{padding-left:48px;box-shadow:inset 12px 0 18px rgba(58,39,20,.12)}
     .gutter{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:linear-gradient(90deg,#2c2722,#777168 35%,#29241f 55%,#7e766b)}.ring{width:48px;height:10px;border-radius:99px;background:linear-gradient(#eee9df,#aaa49a 50%,#5c554c 80%,#d7d1c6);box-shadow:0 3px 5px rgba(0,0,0,.5)}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.print{padding:0;border:0;background:none;box-shadow:0 5px 12px rgba(35,24,14,.28);transform:rotate(var(--tilt,0))}.print:hover{transform:scale(1.03)}.print img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:6px solid #fffdfa}.print.portrait img{aspect-ratio:3/4}.caption{display:block;max-width:100%;padding:5px 6px;overflow:hidden;color:#ece5d9;background:rgba(35,29,24,.86);font-size:10px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
-    .scan,.photo{max-width:1080px;width:100%;text-align:center}.scan{padding:8px;border:7px solid var(--cover);background:var(--paper)}.scan img,.photo img{max-width:100%;max-height:70vh;object-fit:contain}.scan img{display:block;width:100%;background:#171412}.photo h2{margin:14px 0 4px;font:500 23px Georgia,serif}.photo p{margin:0;color:#d1c6b7}
+    .scan,.photo{max-width:1080px;width:100%;text-align:center}.scan{padding:8px;border:7px solid var(--cover);background:var(--paper)}.scan button,.photo button{display:block;width:100%;padding:0;border:0;color:inherit;background:transparent}.scan img,.photo img{max-width:100%;max-height:70vh;object-fit:contain}.scan img{display:block;width:100%;background:#171412}.photo h2{margin:14px 0 4px;font:500 23px Georgia,serif}.photo p{margin:0;color:#d1c6b7}
     .results,.index{width:min(1120px,100%);margin:18px 0 0;padding:13px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:rgba(20,17,14,.55)}.results[hidden]{display:none}.results-grid,.index-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px;margin-top:10px}.result{overflow:hidden;padding:0;text-align:left}.result img{display:block;width:100%;height:96px;object-fit:cover}.result span{display:block;padding:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.index summary{cursor:pointer;font-family:Georgia,serif;font-size:16px;font-weight:600}.idx-item{padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#e4dbce;background:rgba(255,255,255,.04);font-size:11px;text-align:left}.idx-item strong,.idx-item span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.idx-item span{color:#aaa091;margin-top:3px}
     dialog{width:min(960px,calc(100vw - 24px));padding:0;border:1px solid rgba(255,255,255,.16);border-radius:12px;color:#f1e8dc;background:#211d19;box-shadow:0 28px 90px rgba(0,0,0,.7)}dialog::backdrop{background:rgba(8,7,6,.9)}.lb{padding:18px;text-align:center}.lb img{max-width:100%;max-height:70vh;object-fit:contain}.lb h2{margin:12px 0 4px;font:500 21px Georgia,serif}.lb p{color:#c8bdaf}.lb button{margin:4px}
     footer{padding:18px;color:#938a7d;font-size:11px;text-align:center}footer a{color:#e6c67e;text-decoration:underline}
@@ -76,7 +77,7 @@ export function buildPortableAlbumDocument(album) {
   <div class="nav">
     <button id="previous" aria-label="Previous page" title="Go back to the previous page">&larr; Prev</button>
     <select id="jump" aria-label="Jump to page" title="Pick a page or spread to jump straight to it"></select>
-    <button id="next" title="Go forward to the next page">Next &rarr;</button>
+    <button id="next" aria-label="Next page" title="Go forward to the next page">Next &rarr;</button>
     <input id="search" class="search" type="search" placeholder="Search this album" aria-label="Search this album" title="Type a word to find photos by title or note" />
   </div>
   <main>
@@ -89,7 +90,7 @@ export function buildPortableAlbumDocument(album) {
     </details>
   </main>
   <footer>Made privately with <a href="https://good-enough-productions.github.io/shelfkeep-alpha/" target="_blank" rel="noreferrer" title="Build your own private offline family album free">ShelfKeep</a> (Good Enough Productions) &mdash; build your own offline album free, zero uploads. Photos are embedded in this file; share it only with people you trust.</footer>
-  <dialog id="lightbox"><div class="lb"><img id="lb-img" alt="" /><h2 id="lb-title"></h2><p id="lb-caption"></p><button id="lb-prev" title="Show the previous photo">&larr;</button><button id="lb-close" title="Close this photo and return to the album">Close</button><button id="lb-next" title="Show the next photo">&rarr;</button></div></dialog>
+  <dialog id="lightbox" aria-labelledby="lb-title"><div class="lb"><div id="lb-media"></div><h2 id="lb-title"></h2><p id="lb-caption"></p><button id="lb-prev" aria-label="Previous photo" title="Show the previous photo">&larr;</button><button id="lb-close" title="Close this photo and return to the album">Close</button><button id="lb-next" aria-label="Next photo" title="Show the next photo">&rarr;</button></div></dialog>
   <script id="album-data" type="application/json">${serialized}</script>
   <script>
     (() => {
@@ -141,10 +142,10 @@ export function buildPortableAlbumDocument(album) {
           stage.innerHTML = '<button class="cover" id="open-cover" title="Open the album and start turning pages">'+picture+'<span class="cover-title"><strong>'+esc(album.title)+'</strong><span>ShelfKeep digital album</span></span></button>';
           document.getElementById("open-cover").onclick = () => { state.position = Math.min(1,list.length-1); render(); };
         } else if (current.kind === "scan") {
-          stage.innerHTML = '<div class="scan"><img src="'+esc(current.items[0].dataUrl)+'" alt="'+esc(current.items[0].title)+'"><div>'+esc(current.label)+'</div></div>';
+          stage.innerHTML = '<div class="scan"><button type="button" data-item="'+current.start+'" title="Open this page scan full size"><img src="'+esc(current.items[0].dataUrl)+'" alt="'+esc(current.items[0].title)+'"></button><div>'+esc(current.label)+'</div></div>';
         } else if (current.kind === "photo") {
           const item = current.items[0];
-          stage.innerHTML = '<div class="photo"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"><h2>'+esc(item.title)+'</h2><p>'+esc(item.caption || item.sourceName)+'</p></div>';
+          stage.innerHTML = '<div class="photo"><button type="button" data-item="'+current.start+'" title="Open this photo full size"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"></button><h2>'+esc(item.title)+'</h2><p>'+esc(item.caption || item.sourceName)+'</p></div>';
         } else if (current.kind === "single") {
           stage.innerHTML = '<div class="book single">'+page(current.items,"left",current.start)+'</div>';
         } else {
@@ -179,8 +180,11 @@ export function buildPortableAlbumDocument(album) {
       function openPhoto(index){state.lightboxIndex=index;renderLightbox();document.getElementById("lightbox").showModal();}
       function renderLightbox(){
         const item=album.items[state.lightboxIndex];
-        document.getElementById("lb-img").src=item.dataUrl;
-        document.getElementById("lb-img").alt=item.title;
+        const media=document.getElementById("lb-media");
+        const img=document.createElement("img");
+        img.src=item.dataUrl;
+        img.alt=item.title || "Album photo";
+        media.replaceChildren(img);
         document.getElementById("lb-title").textContent=item.title;
         document.getElementById("lb-caption").textContent=item.caption || item.sourceName || "";
       }
@@ -214,10 +218,17 @@ export function buildPortableAlbumDocument(album) {
       };
       document.addEventListener("fullscreenchange",syncFullscreen);
       document.addEventListener("keydown",(event)=>{if(event.key==="Escape"&&document.body.classList.contains("is-fullscreen"))exitFullscreen();});
-      document.getElementById("lb-close").onclick=()=>document.getElementById("lightbox").close();
+      const lightbox=document.getElementById("lightbox");
+      lightbox.addEventListener("close",()=>{document.getElementById("lb-media").innerHTML="";});
+      lightbox.addEventListener("click",(event)=>{if(event.target===lightbox)lightbox.close();});
+      document.getElementById("lb-close").onclick=()=>lightbox.close();
       document.getElementById("lb-prev").onclick=()=>lightboxStep(-1);
       document.getElementById("lb-next").onclick=()=>lightboxStep(1);
-      document.addEventListener("keydown",(event)=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(event.key==="ArrowLeft"){event.preventDefault();document.getElementById("lightbox").open?lightboxStep(-1):step(-1);}if(event.key==="ArrowRight"){event.preventDefault();document.getElementById("lightbox").open?lightboxStep(1):step(1);}});
+      let touchX=null;let touchY=null;
+      const stageEl=document.getElementById("stage");
+      stageEl.addEventListener("touchstart",(event)=>{if(lightbox.open||!event.changedTouches||!event.changedTouches.length)return;touchX=event.changedTouches[0].clientX;touchY=event.changedTouches[0].clientY;},{passive:true});
+      stageEl.addEventListener("touchend",(event)=>{if(touchX===null||touchY===null||lightbox.open||!event.changedTouches||!event.changedTouches.length){touchX=null;touchY=null;return;}const dx=event.changedTouches[0].clientX-touchX;const dy=event.changedTouches[0].clientY-touchY;touchX=null;touchY=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4)step(dx<0?1:-1);},{passive:true});
+      document.addEventListener("keydown",(event)=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(event.key==="ArrowLeft"){event.preventDefault();lightbox.open?lightboxStep(-1):step(-1);}if(event.key==="ArrowRight"){event.preventDefault();lightbox.open?lightboxStep(1):step(1);}});
       document.getElementById("index").innerHTML=album.items.map((item,index)=>'<button class="idx-item" title="Open this photo full size" data-index="'+index+'"><strong>#'+String(index+1).padStart(2,"0")+" - "+esc(item.title)+'</strong><span>'+esc(item.caption || item.sourceName || item.pageLabel)+'</span></button>').join("");
       document.querySelectorAll("[data-index]").forEach((button)=>button.onclick=()=>openPhoto(Number(button.dataset.index)));
       render();

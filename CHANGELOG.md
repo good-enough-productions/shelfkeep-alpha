@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 > **Shared Context for GitHub Copilot & Contributors:** See [`docs/AUDIT_AND_FEEDBACK_LOG.md`](./docs/AUDIT_AND_FEEDBACK_LOG.md) for the complete 7.6/10 external website audit plus Antigravity's 7 additional engineering findings, [`docs/PROJECT_DOSSIER.md`](./docs/PROJECT_DOSSIER.md) for full product/market context, and [`readme.html`](./readme.html) for the plain-English user guide.
 
+## [1.3.0] - 2026-12-30
+
+Upgrades ShelfKeep to **Public Beta v1.3.0**, addressing the **v1.2.0 external audit** ([Google Doc](https://docs.google.com/document/d/1pqF3KEcYpP1N1WYxLOZHAyrATJa9NU4o77ySp6fDvYc/edit)) plus Antigravity's beta-readiness engineering, accessibility, and export audit.
+
+### Added
+- **Live Export Size & Compact Sharing Preset (`album-core.js`, `app.js`, `index.html`):** Added `EXPORT_PRESETS`, `estimateExportBytes()`, `#export-preset` (`Full quality` vs. `Smaller for sharing` at 1200px / 0.78 JPEG), live `(~X.X MB)` estimate on `#download-album`, and `#export-size-note` warning above 15 MB.
+- **One-Click Share Note (`buildShareWarningText()`, `#copy-share-note`):** Copies a plain-English 2-sentence sharing note (with album title, file size, browser instructions, and privacy reminder) to paste when sending the offline HTML file.
+- **Multi-Step Undo & Frame Reordering (`app.js`, `index.html`, `styles.css`):** Replaced single-item undo with a full `removedStack` (`Undo last removal (N)`) and added `←` / `→` reorder buttons in `#frame-curation`.
+- **Inline Photo Batch, HEIC & `.MOV` Codec Preflight:** Added `countHeicFiles()`, `detectVideoCodecHint()`, and `#photo-preflight` so iPhone HEIC photos, QuickTime `.MOV`/`.M4V` clips, and large >40-photo / >150 MB batches show actionable guidance inline instead of generic errors.
+- **3-Step Paid Handoff Clarity & `FAQPage` JSON-LD:** Added `<ol class="handoff-steps">` inside `#inquiry-dialog`, auto-prefill of `#inquiry-count` from the open album, enriched `WebApplication` JSON-LD (`softwareVersion: "1.3.0"`), and added `FAQPage` JSON-LD plus `Sitemap:` inside `robots.txt` (keeping `noindex,nofollow` gated until public launch Issue #1).
+- **Touch Swipe Navigation:** Added horizontal swipe page-turning in both the main viewer and exported offline HTML albums.
+- **Strict Zero-Network CSP in Exported HTML:** Exported portable `.html` files now ship with `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'`.
+
+### Fixed
+- **Empty Modal `<img>` Bug (App & Export):** Removed static `<img id="dialog-photo" alt="" />` and `<img id="lb-img" alt="" />`; lightbox `<img>` elements are now mounted only while open with non-empty `alt` text and removed on dialog `close`.
+- **Unsaved Edit Loss & Dialog Shortcuts:** Added `syncDirtyPhotoEdits()` before Previous/Next photo navigation, `Ctrl+Enter`/`Cmd+Enter` save shortcut in `#dialog-caption`, backdrop click-to-close on exported lightbox, `ArrowLeft`/`ArrowRight` guard when `#inquiry-dialog` is open, and clickable `scan`/`photo` views in exported HTML.
+- **Search, Curation & Sample Persistence Honesty:** Editing or reordering items updates active search results and curation cards; IndexedDB now persists `needsReview` and `videoStats`; sample-mode note edits show an honest preview-only toast.
+- **Hero & Tier Clarity:** Tightened `.hero-lede` and reduced `.hero-actions` to 2 focused buttons (`Build an album` + `Try a sample album`), clarifying `$0 Free` vs. `$0 preview` (with optional human-assisted services quoted separately).
+- **Expanded Unit Tests:** Added coverage for `estimateExportBytes`, `buildShareWarningText`, `detectVideoCodecHint`, `countHeicFiles`, `.mov` `formatVideoPreflight`, and exported HTML CSP/modal/a11y/swipe hardening.
+
 ## [1.2.0] - 2026-12-30
 
 Addresses the **7.1 / 10 live browser audit** ([Google Doc](https://docs.google.com/document/d/11vVzYvqcOvnhWuGPIpVzT6DGtiZmMAhihxdIFzFsegU/edit)) plus self-feedback hardening verified on Desktop, Mobile, Exported HTML, and a real local `.mp4` flip-through video.

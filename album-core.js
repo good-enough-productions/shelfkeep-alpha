@@ -1,6 +1,21 @@
 export const MAX_IMAGES = 100;
 export const MAX_VIDEO_SAMPLES = 40;
 
+export const EXPORT_PRESETS = Object.freeze({
+  full: Object.freeze({
+    id: "full",
+    label: "Full quality",
+    scaleFactor: 1,
+  }),
+  compact: Object.freeze({
+    id: "compact",
+    label: "Smaller for sharing",
+    scaleFactor: 0.48,
+    maxDimension: 1200,
+    quality: 0.78,
+  }),
+});
+
 export const TEMPLATES = Object.freeze({
   garden: {
     id: "garden",
@@ -102,12 +117,53 @@ export function sampleFrameTimes(durationSeconds, maxSamples = MAX_VIDEO_SAMPLES
   });
 }
 
-export function formatVideoPreflight(durationSeconds, fileBytes, maxSamples = MAX_VIDEO_SAMPLES) {
+export function estimateExportBytes(album, presetId = "full") {
+  const items = Array.isArray(album?.items) ? album.items : [];
+  if (!items.length) return 0;
+  const coverBytes = Number(album?.cover?.blob?.size || 0);
+  const itemBytes = items.reduce((sum, item) => sum + Number(item?.blob?.size || 0), 0);
+  const rawBytes = coverBytes + itemBytes;
+  if (rawBytes <= 0) return 0;
+  const preset = EXPORT_PRESETS[presetId] || EXPORT_PRESETS.full;
+  let effectiveImageBytes = rawBytes;
+  if (preset.id === "compact") {
+    const scaled = Math.round(rawBytes * preset.scaleFactor);
+    const floor = Math.min(rawBytes, items.length * 45_000);
+    effectiveImageBytes = Math.max(scaled, floor);
+  }
+  return Math.ceil((effectiveImageBytes * 4) / 3) + 15_000;
+}
+
+export function buildShareWarningText(title, estimatedBytes) {
+  const cleanTitle = String(title || "ShelfKeep Album").trim() || "ShelfKeep Album";
+  const sizeLabel = formatBytes(estimatedBytes);
+  return `Here is "${cleanTitle}" (${sizeLabel}) — open the .html file in Chrome, Safari, or Edge, no login needed. All photos are embedded directly inside this private file, so please share it only with people you trust.`;
+}
+
+export function detectVideoCodecHint(filename) {
+  const name = String(filename ?? "").trim().toLowerCase();
+  if (name.endsWith(".mov") || name.endsWith(".m4v")) {
+    return "QuickTime .MOV detected: if Chrome cannot decode iPhone HEVC video, try Safari or re-export as H.264 .MP4.";
+  }
+  return "";
+}
+
+export function countHeicFiles(files) {
+  return Array.from(files ?? []).filter((file) => {
+    const type = String(file?.type || "").toLowerCase();
+    const name = String(file?.name || "").toLowerCase();
+    return type === "image/heic" || type === "image/heif" || name.endsWith(".heic") || name.endsWith(".heif");
+  }).length;
+}
+
+export function formatVideoPreflight(durationSeconds, fileBytes, maxSamples = MAX_VIDEO_SAMPLES, filename = "") {
   const duration = Number(durationSeconds);
   const bytes = Number(fileBytes) || 0;
   const limit = Math.max(1, Math.min(Math.trunc(Number(maxSamples) || MAX_VIDEO_SAMPLES), MAX_VIDEO_SAMPLES));
+  const codecHint = detectVideoCodecHint(filename);
   if (!Number.isFinite(duration) || duration <= 0) {
-    return { durationLabel: "unknown", sampleCount: 0, spacingSeconds: 0, warning: "Could not read video length." };
+    const warning = codecHint ? `Could not read video length. ${codecHint}` : "Could not read video length.";
+    return { durationLabel: "unknown", sampleCount: 0, spacingSeconds: 0, warning };
   }
   const totalSeconds = Math.round(duration);
   const durationLabel = `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
@@ -116,9 +172,10 @@ export function formatVideoPreflight(durationSeconds, fileBytes, maxSamples = MA
   const spacingSeconds = sampleCount > 1
     ? Number(((times[times.length - 1] - times[0]) / (sampleCount - 1)).toFixed(1))
     : 0;
-  const warning = duration > 240 || bytes > 300 * 1024 * 1024
+  const sizeWarning = duration > 240 || bytes > 300 * 1024 * 1024
     ? "Long or large video: on older phones, clips under 3 min / 300 MB process fastest. Desktop handles larger files better."
     : "";
+  const warning = [sizeWarning, codecHint].filter(Boolean).join(" ");
   return { durationLabel, sampleCount, spacingSeconds, warning };
 }
 

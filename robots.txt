@@ -1,2 +1,3 @@
 User-agent: *
 Disallow: /
+Sitemap: https://good-enough-productions.github.io/shelfkeep-alpha/sitemap.xml

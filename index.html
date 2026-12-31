@@ -11,15 +11,15 @@
   />
   <meta
     name="description"
-    content="ShelfKeep Alpha makes it easy to capture physical keepsakes—old photographs, kids' drawings, handwritten recipe cards, and more—into a private digital album in your browser."
+    content="ShelfKeep Beta makes it easy to capture physical keepsakes—old photographs, kids' drawings, handwritten recipe cards, and more—into a private digital album in your browser."
   />
   <meta name="theme-color" content="#2c2824" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23d6b266'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='40' text-anchor='middle' fill='%23211d19'%3ES%3C/text%3E%3C/svg%3E" />
-  <title>ShelfKeep Alpha - Digital Photo Albums in Your Browser</title>
+  <title>ShelfKeep Beta - Private Digital Photo Albums in Your Browser</title>
   <link rel="canonical" href="https://good-enough-productions.github.io/shelfkeep-alpha/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="ShelfKeep" />
-  <meta property="og:title" content="ShelfKeep Alpha - Digital Photo Albums in Your Browser" />
+  <meta property="og:title" content="ShelfKeep Beta - Private Digital Photo Albums in Your Browser" />
   <meta property="og:description" content="Turn physical keepsakes into a private, flip-through digital album. Everything stays in your browser tab." />
   <meta property="og:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/" />
   <meta property="og:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png" />
@@ -27,29 +27,70 @@
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="ShelfKeep open photo album preview on a warm wooden desk" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="ShelfKeep Alpha - Digital Photo Albums in Your Browser" />
+  <meta name="twitter:title" content="ShelfKeep Beta - Private Digital Photo Albums in Your Browser" />
   <meta name="twitter:description" content="Turn physical keepsakes into a private, flip-through digital album. Everything stays in your browser tab." />
   <meta name="twitter:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "ShelfKeep Alpha",
+    "name": "ShelfKeep Beta",
+    "softwareVersion": "1.3.0",
+    "isAccessibleForFree": true,
     "url": "https://good-enough-productions.github.io/shelfkeep-alpha/",
     "applicationCategory": "MultimediaApplication",
     "operatingSystem": "Any (Modern Web Browser)",
+    "featureList": [
+      "Browser-enforced zero-upload privacy (connect-src 'none')",
+      "Local photo, folder, and flip-through video album builder",
+      "6-keepsake synthetic sample album preview",
+      "Single-file portable offline HTML export with size presets",
+      "In-browser photo notes, search, frame reordering, and cover selection"
+    ],
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "creator": { "@type": "Organization", "name": "Good Enough Productions" }
   }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=1.2.0" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Are my photos or videos uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. ShelfKeep enforces connect-src 'none' in the browser, blocking outgoing network requests so your photos and videos stay strictly inside your browser tab."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does sharing the offline HTML album work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "ShelfKeep exports a single self-contained .html file with your photos embedded. Recipients open it in Chrome, Safari, or Edge with no login required, and you can choose Smaller for sharing when emailing or texting."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is free versus paid true-twin and photo restoration?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The browser album builder, sample preview, frame curation, notes, search, and offline HTML export are free ($0). Optional human-assisted true physical twin matching (est. $49-$149/album) and photo restoration (est. $5-$12/photo) are only quoted if you request them."
+        }
+      }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=1.3.0" />
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="#top" aria-label="ShelfKeep Alpha home" title="Back to the top of ShelfKeep">
+    <a class="brand" href="#top" aria-label="ShelfKeep Beta home" title="Back to the top of ShelfKeep">
       <span class="brand-mark" aria-hidden="true">S</span>
       <span>ShelfKeep</span>
-      <span class="alpha-pill">Public alpha</span>
+      <span class="alpha-pill">Public beta</span>
     </a>
     <nav class="site-nav" aria-label="Site navigation">
       <a href="#how-it-works" title="See what is free, what is paid, and how the alpha works">How it works</a>
@@ -63,14 +104,13 @@
         <p class="eyebrow">Private by default. No upload required.</p>
         <h1>Turn the physical keepsakes you love into an album you can actually flip through.</h1>
         <p class="hero-lede">
-          Old photo albums, kids&rsquo; drawings, handwritten recipe cards, and loose prints&mdash;ShelfKeep
-          makes it easy to capture things that aren&rsquo;t already digital. Film a quick flip-through video
-          or add photos right from your phone, and build a private digital album in this browser before
-          deciding on any optional services.
+          Turn old photo albums, kids&rsquo; drawings, and handwritten recipe cards into a private, flip-through
+          digital album right in this tab&mdash;<strong>$0 local export, zero uploads.</strong>
+          Optional human-assisted services (True twin est. $49&ndash;$149/album, Photo restoration est. $5&ndash;$12/photo)
+          are only quoted if you request them.
         </p>
         <div class="hero-actions">
           <a class="button button-primary" href="#build" title="Jump to the album builder and start with your own photos or video">Build an album</a>
-          <a class="button button-ghost" href="#how-it-works" title="See how the free preview and paid services fit together">See the alpha flow</a>
           <button id="hero-sample-button" class="button button-ghost" type="button" title="Open a 6-keepsake synthetic sample album with zero upload">Try a sample album</button>
         </div>
         <ul class="trust-list" aria-label="Alpha privacy guarantees">
@@ -124,9 +164,9 @@
             <span class="tier-preview tier-preview-replica" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
             <span>
               <strong>Close-enough replica</strong>
-              <small>Free. Loose photos are mounted into your chosen (or surprise) album template.</small>
+              <small>Free local export. Loose photos are mounted into your chosen (or surprise) album template.</small>
             </span>
-            <span class="tier-price">$0</span>
+            <span class="tier-price">$0 Free</span>
           </label>
           <label class="tier-option">
             <input type="radio" name="album-tier" value="twin" />
@@ -134,9 +174,9 @@
             <span class="tier-preview tier-preview-twin" aria-hidden="true"><i></i></span>
             <span>
               <strong>True-twin preview</strong>
-              <small>Alpha preview of the paid service (est. $49-$149/album, ~3-5 business days). Your exact page images stay in order.</small>
+              <small>Free exact-order browser preview now. Optional human-crafted physical twin service is est. $49&ndash;$149/album (~3&ndash;5 business days) if requested later.</small>
             </span>
-            <span class="tier-price">Est. $49+</span>
+            <span class="tier-price">$0 preview</span>
           </label>
         </fieldset>
 
@@ -179,6 +219,7 @@
               <button class="button button-secondary" id="choose-folder" type="button" title="Pick a whole folder of images from your device">Choose folder</button>
             </div>
           </div>
+          <p id="photo-preflight" class="video-preflight" role="status" aria-live="polite" hidden></p>
         </div>
 
         <div id="video-source-panel" class="source-panel" role="tabpanel" aria-labelledby="video-source-tab" hidden>
@@ -243,11 +284,21 @@
           <p id="album-subheading" class="section-copy"></p>
         </div>
         <div class="workspace-actions">
-          <select id="workspace-template" class="workspace-template" aria-label="Switch album theme" title="Switch the cover and paper theme of this album immediately"><option value="garden">Garden cloth</option><option value="heritage">Heritage leather</option><option value="midnight">Midnight linen</option></select>
-<button id="download-album" class="button button-secondary" type="button" title="Download a single self-contained HTML album file with your photos embedded">Download offline album</button>
+          <select id="workspace-template" class="workspace-template" aria-label="Switch album theme" title="Switch the cover and paper theme of this album immediately">
+            <option value="garden">Garden cloth</option>
+            <option value="heritage">Heritage leather</option>
+            <option value="midnight">Midnight linen</option>
+          </select>
+          <select id="export-preset" class="workspace-template" aria-label="Export quality and file size" title="Choose full quality or a smaller file size for emailing and texting">
+            <option value="full">Full quality</option>
+            <option value="compact">Smaller for sharing</option>
+          </select>
+          <button id="download-album" class="button button-secondary" type="button" title="Download a single self-contained HTML album file with your photos embedded">Download offline album</button>
+          <button id="copy-share-note" class="button button-quiet" type="button" title="Copy a plain-English sharing note and privacy reminder to paste when sending your album file">Copy share note</button>
           <button id="clear-album" class="button button-quiet" type="button" title="Clear this album from memory and browser storage so you can start over">Start over</button>
         </div>
       </div>
+      <p id="export-size-note" class="export-size-note" role="status" aria-live="polite" hidden></p>
 
       <div class="album-toolbar">
         <div class="view-switch" role="group" aria-label="Album view">
@@ -277,8 +328,15 @@
       </div>
       <p id="album-hint" class="album-hint">Use the arrow keys or the controls above to turn pages. Click a photo to add its story.</p>
 
-      <details id="frame-curation" class="frame-curation" hidden><summary title="Review extracted frames or photos, remove blurry shots, or choose a different cover">Review frames &amp; remove blurry shots (<span id="curation-count">0</span>)</summary><div class="curation-bar"><span id="curation-hint">Remove blurry or duplicate shots before exporting, or pick any frame as the cover.</span><button id="undo-remove-frame" type="button" class="nav-button" hidden title="Restore the last removed frame or photo">Undo last removal</button></div><div id="frame-curation-list" class="curation-grid"></div></details>
-<details class="album-index" id="album-index" open>
+      <details id="frame-curation" class="frame-curation" hidden>
+        <summary title="Review extracted frames or photos, reorder pages, remove blurry shots, or choose a different cover">Review frames, reorder &amp; remove blurry shots (<span id="curation-count">0</span>)</summary>
+        <div class="curation-bar">
+          <span id="curation-hint">Reorder pages, remove blurry or duplicate shots before exporting, or pick any frame as the cover.</span>
+          <button id="undo-remove-frame" type="button" class="nav-button" hidden title="Restore the last removed frame or photo">Undo last removal</button>
+        </div>
+        <div id="frame-curation-list" class="curation-grid"></div>
+      </details>
+      <details class="album-index" id="album-index" open>
         <summary title="Show or hide the thumbnail index and saved notes for every photo">Album index and photo notes</summary>
         <div id="album-index-list" class="album-index-list"></div>
       </details>
@@ -339,7 +397,7 @@
 
       <div class="alpha-note">
         <div>
-          <strong>This is a public alpha, not a cloud storage product.</strong>
+          <strong>This is a public beta, not a cloud storage product.</strong>
           <p>Files stay in your browser. The downloadable album contains your photos, so share it as carefully as you would share the originals.</p>
           <details class="privacy-proof">
             <summary title="Explain how browser security blocks uploads from this tab">How privacy is enforced (connect-src 'none')</summary>
@@ -359,7 +417,7 @@
   </main>
 
   <footer class="site-footer">
-    <span>ShelfKeep Public Alpha v1.2.0 - Built by Good Enough Productions</span>
+    <span>ShelfKeep Public Beta v1.3.0 - Built by Good Enough Productions</span>
     <span>Browser-enforced connect-src 'none' CSP - your photos never leave this tab.</span>
     <nav class="footer-links" aria-label="Footer links">
       <a href="./readme.html" title="Read the plain-English guide to ShelfKeep">Plain-English Guide</a>
@@ -386,8 +444,26 @@
       <span>Notes</span>
       <textarea id="inquiry-notes" rows="3" maxlength="800"></textarea>
     </label>
-    <label class="field"><span>How did you hear about ShelfKeep? (optional)</span><select id="inquiry-source" title="Optional: tell us how you found ShelfKeep"><option value="">Skip</option><option value="Shared offline album">Family or friend shared an album</option><option value="Reddit">Reddit</option><option value="Pinterest">Pinterest</option><option value="Search">Web search</option><option value="Other">Other</option></select></label>
-    <div class="inquiry-privacy-box"><strong>How paid service privacy works</strong><p>This request never uploads photos. If you choose to proceed by email, you receive a private 1-on-1 transfer link, and working originals are deleted within 14 days of approval (or immediately on request). Please do not post private family info on public GitHub Issues.</p></div>
+    <label class="field">
+      <span>How did you hear about ShelfKeep? (optional)</span>
+      <select id="inquiry-source" title="Optional: tell us how you found ShelfKeep">
+        <option value="">Skip</option>
+        <option value="Shared offline album">Family or friend shared an album</option>
+        <option value="Reddit">Reddit</option>
+        <option value="Pinterest">Pinterest</option>
+        <option value="Search">Web search</option>
+        <option value="Other">Other</option>
+      </select>
+    </label>
+    <ol class="handoff-steps" aria-label="What happens next">
+      <li><strong>Reply in 1&ndash;2 business days</strong> &mdash; Exact quote &amp; private 1-on-1 transfer link (no deposit until you approve).</li>
+      <li><strong>Craft &amp; Identity-Lock QA (~3&ndash;5 business days)</strong> &mdash; Preview results before final approval.</li>
+      <li><strong>Delivery &amp; 14-day deletion</strong> &mdash; Working originals auto-deleted in 14 days (or immediately on request).</li>
+    </ol>
+    <div class="inquiry-privacy-box">
+      <strong>How paid service privacy works</strong>
+      <p>This request never uploads photos. Please do not post private family info on public GitHub Issues.</p>
+    </div>
     <label class="field">
       <span>Your request message</span>
       <textarea id="inquiry-preview" rows="6" readonly></textarea>
@@ -396,14 +472,13 @@
       <button id="copy-inquiry" class="button button-primary" type="button" title="Copy this request message to your clipboard">Copy request message</button>
       <a id="mailto-inquiry" class="button button-secondary" href="mailto:" title="Open a draft email with this request message">Open email draft</a>
     </div>
+    <p class="inquiry-email-tip">Opening an email draft leaves the <strong>To:</strong> field ready for your beta invite contact address (or reply directly to Danny&rsquo;s invite email).</p>
   </dialog>
 
-  <dialog id="photo-dialog" class="photo-dialog">
+  <dialog id="photo-dialog" class="photo-dialog" aria-label="Photo details and story editor">
     <div class="photo-dialog-frame">
       <button id="close-photo-dialog" class="dialog-close" type="button" aria-label="Close photo" title="Close the photo viewer">&times;</button>
-      <div class="dialog-image-wrap">
-        <img id="dialog-photo" alt="" />
-      </div>
+      <div id="dialog-image-wrap" class="dialog-image-wrap"></div>
       <div class="dialog-panel">
         <div class="dialog-nav">
           <button id="dialog-previous" class="button button-secondary" type="button" title="View the previous photo">&larr; Previous</button>
@@ -429,6 +504,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=1.2.0"></script>
+  <script type="module" src="./app.js?v=1.3.0"></script>
 </body>
 </html>
