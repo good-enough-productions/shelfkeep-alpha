@@ -21,9 +21,10 @@ import {
   titleFromFilename,
 } from "./album-core.js";
 import { buildPortableAlbumDocument } from "./portable-export.js";
+import { cropNormalizedBox, detectPrintBoxes, isBlankAlbumPage } from "./photo-cropper.js";
 import { createSampleAlbumBlobs } from "./sample-album.js";
 
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.4.0";
 const DB_NAME = "shelfkeep-public-alpha";
 const DB_STORE = "albums";
 const MAX_VIDEO_BYTES = 1.5 * 1024 ** 3;
@@ -43,6 +44,7 @@ const state = {
   album: null,
   mode: "double",
   position: 0,
+  turnDirection: null,
   lightboxIndex: 0,
   exportPreset: "full",
   objectUrls: new Set(),
@@ -123,8 +125,11 @@ const elements = {
   mailtoInquiry: document.getElementById("mailto-inquiry"),
   inquirySource: document.getElementById("inquiry-source"),
   workspaceTemplate: document.getElementById("workspace-template"),
+  workspaceLayout: document.getElementById("workspace-layout"),
   photoPreflight: document.getElementById("photo-preflight"),
   videoPreflight: document.getElementById("video-preflight"),
+  videoAutocrop: document.getElementById("video-autocrop"),
+  videoAutocropWrap: document.getElementById("video-autocrop-wrap"),
   frameCuration: document.getElementById("frame-curation"),
   curationCount: document.getElementById("curation-count"),
   curationList: document.getElementById("frame-curation-list"),
@@ -350,6 +355,16 @@ function updateTierUi() {
   elements.template.disabled = false;
   const label = elements.template.previousElementSibling;
   if (label) label.textContent = isTwin ? "Fallback album framing" : "Replica template";
+  if (elements.videoAutocrop) {
+    elements.videoAutocrop.disabled = isTwin;
+    const span = elements.videoAutocrop.nextElementSibling;
+    if (span) {
+      span.textContent = isTwin
+        ? "True-twin preview keeps full uncropped pages (switch to Close-enough replica to auto-crop prints)"
+        : "Auto-crop individual photos from album pages for template view (uncheck to keep full raw pages)";
+    }
+  }
+  elements.videoAutocropWrap?.classList.toggle("is-disabled", isTwin);
 }
 
 function bindDropzone(dropzone, onFiles) {
@@ -462,7 +477,23 @@ function signatureSharpness(signature, width = 24, height = 16) {
   return count ? total / count / 255 : 0;
 }
 
-async function extractVideoAlbum(file) {
+async function cropCanvasRegion(sourceCanvas, box, quality = 0.89) {
+  const cropCanvas = document.createElement("canvas");
+  cropCanvas.width = Math.max(2, box.sw);
+  cropCanvas.height = Math.max(2, box.sh);
+  try {
+    const ctx = cropCanvas.getContext("2d", { alpha: false });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+    ctx.drawImage(sourceCanvas, box.sx, box.sy, box.sw, box.sh, 0, 0, cropCanvas.width, cropCanvas.height);
+    const blob = await canvasBlob(cropCanvas, "image/jpeg", quality);
+    return { blob, width: cropCanvas.width, height: cropCanvas.height };
+  } finally {
+    releaseCanvas(cropCanvas);
+  }
+}
+
+async function extractVideoAlbum(file, { autoCrop = false } = {}) {
   const objectUrl = URL.createObjectURL(file);
   const video = document.createElement("video");
   video.preload = "auto";
@@ -473,6 +504,7 @@ async function extractVideoAlbum(file) {
   document.body.append(video);
   let canvas = null;
   let signatureCanvas = null;
+  let analysisCanvas = null;
 
   try {
     setProgress("Reading video metadata...", 4);
@@ -496,6 +528,12 @@ async function extractVideoAlbum(file) {
     canvas.width = Math.max(2, Math.round(video.videoWidth * scale));
     canvas.height = Math.max(2, Math.round(video.videoHeight * scale));
     signatureCanvas = document.createElement("canvas");
+    if (autoCrop) {
+      const aScale = Math.min(1, 360 / Math.max(canvas.width, canvas.height));
+      analysisCanvas = document.createElement("canvas");
+      analysisCanvas.width = Math.max(2, Math.round(canvas.width * aScale));
+      analysisCanvas.height = Math.max(2, Math.round(canvas.height * aScale));
+    }
 
     let cover = null;
     let previousSignature = null;
@@ -505,7 +543,9 @@ async function extractVideoAlbum(file) {
       await yieldToMain();
       const time = times[index];
       setProgress(
-        `Scanning frame ${index + 1} of ${times.length} (checking sharpness)...`,
+        autoCrop
+          ? `Scanning frame ${index + 1} of ${times.length} (finding individual photos)...`
+          : `Scanning frame ${index + 1} of ${times.length} (checking sharpness)...`,
         7 + (index / times.length) * 80,
       );
 
@@ -590,6 +630,94 @@ async function extractVideoAlbum(file) {
 
     const pages = candidates.length > 1 ? candidates.slice(1) : candidates;
     if (!cover) cover = pages[0];
+
+    if (autoCrop && analysisCanvas) {
+      const croppedItems = [];
+      let pagesProcessed = 0;
+      const aCtx = analysisCanvas.getContext("2d", { willReadFrequently: true });
+      const workCanvas = document.createElement("canvas");
+      try {
+        for (let pIdx = 0; pIdx < pages.length && croppedItems.length < MAX_IMAGES; pIdx += 1) {
+          await yieldToMain();
+          const page = pages[pIdx];
+          const bitmap = await decodeBitmap(page.blob);
+          const img = bitmap || await loadImageElement(page.blob);
+          const fw = Number(bitmap?.width || img.naturalWidth || img.width || 0);
+          const fh = Number(bitmap?.height || img.naturalHeight || img.height || 0);
+          if (!fw || !fh) {
+            bitmap?.close();
+            continue;
+          }
+          workCanvas.width = fw;
+          workCanvas.height = fh;
+          const wCtx = workCanvas.getContext("2d", { alpha: false });
+          wCtx.drawImage(img, 0, 0, fw, fh);
+          bitmap?.close();
+
+          aCtx.drawImage(workCanvas, 0, 0, analysisCanvas.width, analysisCanvas.height);
+          const imageData = aCtx.getImageData(0, 0, analysisCanvas.width, analysisCanvas.height);
+          if (pages.length > 1 && isBlankAlbumPage(imageData.data, analysisCanvas.width, analysisCanvas.height)) {
+            continue;
+          }
+          pagesProcessed += 1;
+          const detected = detectPrintBoxes(imageData.data, analysisCanvas.width, analysisCanvas.height);
+          const cropBoxes = detected.length
+            ? detected.map((box) => cropNormalizedBox(fw, fh, box, 140)).filter(Boolean)
+            : [];
+
+          if (cropBoxes.length) {
+            for (let cIdx = 0; cIdx < cropBoxes.length && croppedItems.length < MAX_IMAGES; cIdx += 1) {
+              const region = await cropCanvasRegion(workCanvas, cropBoxes[cIdx], 0.89);
+              croppedItems.push({
+                id: createId("crop"),
+                title: `Album photo ${croppedItems.length + 1}`,
+                caption: "",
+                pageLabel: `Page ${pIdx + 1}`,
+                sourceName: `${page.sourceName} (crop ${cIdx + 1})`,
+                timestamp: page.timestamp,
+                motion: page.motion,
+                sharpness: page.sharpness,
+                needsReview: page.needsReview,
+                ...region,
+              });
+            }
+          } else {
+            const trim = cropNormalizedBox(fw, fh, { x: 0.04, y: 0.04, w: 0.92, h: 0.92 }, 80);
+            if (trim) {
+              const region = await cropCanvasRegion(workCanvas, trim, 0.89);
+              croppedItems.push({
+                id: createId("crop"),
+                title: `Album photo ${croppedItems.length + 1}`,
+                caption: "",
+                pageLabel: `Page ${pIdx + 1}`,
+                sourceName: page.sourceName,
+                timestamp: page.timestamp,
+                motion: page.motion,
+                sharpness: page.sharpness,
+                needsReview: page.needsReview,
+                ...region,
+              });
+            }
+          }
+          setProgress(
+            `Cropped ${croppedItems.length} photo${croppedItems.length === 1 ? "" : "s"} from ${pagesProcessed} video page${pagesProcessed === 1 ? "" : "s"}...`,
+            88 + (pIdx / Math.max(1, pages.length)) * 8,
+          );
+        }
+      } finally {
+        releaseCanvas(workCanvas);
+      }
+
+      if (croppedItems.length) {
+        return {
+          cover,
+          items: croppedItems,
+          sampledFrames: times.length,
+          duration: video.duration,
+        };
+      }
+    }
+
     setProgress(`Finalizing cover and ${pages.length} page${pages.length === 1 ? "" : "s"}...`, 92);
     return {
       cover,
@@ -600,6 +728,7 @@ async function extractVideoAlbum(file) {
   } finally {
     releaseCanvas(canvas);
     releaseCanvas(signatureCanvas);
+    releaseCanvas(analysisCanvas);
     video.removeAttribute("src");
     video.load();
     video.remove();
@@ -841,7 +970,8 @@ async function buildAlbum() {
     let sourceType = state.source;
 
     if (state.source === "video") {
-      const result = await extractVideoAlbum(state.selection.video);
+      const autoCrop = tier === "replica" && Boolean(elements.videoAutocrop?.checked ?? true);
+      const result = await extractVideoAlbum(state.selection.video, { autoCrop });
       items = result.items;
       cover = result.cover;
       videoStats = result;
@@ -876,7 +1006,7 @@ async function buildAlbum() {
       id: createId("album"),
       title,
       tier,
-      layout: tier === "twin" || sourceType === "video" ? "page-scan" : "mounted",
+      layout: tier === "twin" ? "page-scan" : "mounted",
       sourceType,
       templateId: chooseTemplate(elements.template.value),
       createdAt: new Date().toISOString(),
@@ -928,18 +1058,19 @@ function styleForTemplate(templateId) {
 }
 
 function printMarkup(item, index) {
-  const portrait = Number(item.height) > Number(item.width);
-  const classes = `mounted-print${portrait ? " portrait" : ""}`;
   const caption = item.caption ? `<span class="print-caption">${escapeHtml(item.caption)}</span>` : "";
   return `
     <button
       type="button"
-      class="${classes}"
+      class="mounted-print"
       data-open-item="${escapeHtml(item.id)}"
       style="--tilt:${TILTS[index % TILTS.length]}deg"
       title="Open ${escapeHtml(item.title)}"
     >
-      <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+      <span class="print-mat">
+        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+        <span class="photo-corners" aria-hidden="true"></span>
+      </span>
       ${caption}
     </button>
   `;
@@ -950,8 +1081,26 @@ function pageMarkup(items, side, pageNumber, startIndex) {
     ? items.map((item, index) => printMarkup(item, startIndex + index)).join("")
     : '<div class="page-empty">A little room for the next memory</div>';
   return `
-    <section class="album-page ${side}">
+    <section class="album-page ${side}" data-count="${items.length}">
       <div class="photo-grid">${body}</div>
+      <span class="page-number">${pageNumber}</span>
+    </section>
+  `;
+}
+
+function scanPageMarkup(item, side, pageNumber) {
+  if (!item) {
+    return `
+      <section class="album-page ${side}" data-count="0">
+        <div class="page-empty">End of album</div>
+      </section>
+    `;
+  }
+  return `
+    <section class="album-page ${side}" data-count="1">
+      <button type="button" class="scan-page-button" title="Open this page scan full size or add notes" data-open-item="${escapeHtml(item.id)}">
+        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" />
+      </button>
       <span class="page-number">${pageNumber}</span>
     </section>
   `;
@@ -960,12 +1109,13 @@ function pageMarkup(items, side, pageNumber, startIndex) {
 function renderCover() {
   const album = state.album;
   const title = escapeHtml(album.title);
+  const templateId = TEMPLATES[album.templateId] ? album.templateId : "garden";
   const coverImage = album.cover?.url;
   const body = coverImage
     ? `<span class="album-cover-image"><img src="${escapeHtml(coverImage)}" alt="${title} cover" /></span>`
     : '<span class="album-cover-blank"><span class="cover-monogram">S</span></span>';
   return `
-    <button type="button" title="Open this album cover" class="album-cover ${coverImage ? "has-image" : ""}" data-open-cover="true" style="${styleForTemplate(album.templateId)}">
+    <button type="button" title="Open this album cover" class="album-cover ${coverImage ? "has-image" : ""}" data-template="${escapeHtml(templateId)}" data-open-cover="true" style="${styleForTemplate(templateId)}">
       ${body}
       <span class="album-cover-title">
         <h3>${title}</h3>
@@ -981,17 +1131,31 @@ function renderStage() {
   const entries = buildViewEntries(album, state.mode);
   state.position = Math.max(0, Math.min(state.position, entries.length - 1));
   const entry = entries[state.position] || entries[0];
+  const templateId = TEMPLATES[album.templateId] ? album.templateId : "garden";
+  const turnClass = state.turnDirection ? ` page-turn-${state.turnDirection}` : "";
+  state.turnDirection = null;
 
   if (entry.kind === "cover") {
     elements.stage.innerHTML = renderCover();
+  } else if (entry.kind === "scan-spread") {
+    const left = entry.items[0];
+    const right = entry.items[1];
+    elements.stage.innerHTML = `
+      <div class="album-book${turnClass}" data-template="${escapeHtml(templateId)}" style="${styleForTemplate(templateId)}">
+        ${scanPageMarkup(left, "left", String(entry.startIndex + 1))}
+        <div class="album-gutter" aria-hidden="true">
+          <span class="album-ring"></span>
+          <span class="album-ring"></span>
+          <span class="album-ring"></span>
+        </div>
+        ${scanPageMarkup(right, "right", right ? String(entry.startIndex + 2) : "")}
+      </div>
+    `;
   } else if (entry.kind === "scan") {
     const item = entry.items[0];
     elements.stage.innerHTML = `
-      <div class="scan-frame" style="${styleForTemplate(album.templateId)}">
-        <button type="button" title="Open this page scan to view full size or add notes" data-open-item="${escapeHtml(item.id)}">
-          <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" />
-        </button>
-        <div class="scan-label">${escapeHtml(entry.label)} - click the image for the story</div>
+      <div class="album-book single${turnClass}" data-template="${escapeHtml(templateId)}" style="${styleForTemplate(templateId)}">
+        ${scanPageMarkup(item, "left", String(entry.startIndex + 1))}
       </div>
     `;
   } else if (entry.kind === "photo") {
@@ -1007,7 +1171,7 @@ function renderStage() {
     `;
   } else if (entry.kind === "single") {
     elements.stage.innerHTML = `
-      <div class="album-book single" style="${styleForTemplate(album.templateId)}">
+      <div class="album-book single${turnClass}" data-template="${escapeHtml(templateId)}" style="${styleForTemplate(templateId)}">
         ${pageMarkup(entry.items, "left", String(state.position), entry.startIndex)}
       </div>
     `;
@@ -1015,7 +1179,7 @@ function renderStage() {
     const left = entry.items.slice(0, 4);
     const right = entry.items.slice(4, 8);
     elements.stage.innerHTML = `
-      <div class="album-book" style="${styleForTemplate(album.templateId)}">
+      <div class="album-book${turnClass}" data-template="${escapeHtml(templateId)}" style="${styleForTemplate(templateId)}">
         ${pageMarkup(left, "left", String(state.position * 2 - 1), entry.startIndex)}
         <div class="album-gutter" aria-hidden="true">
           <span class="album-ring"></span>
@@ -1235,6 +1399,9 @@ function renderWorkspace() {
   if (elements.workspaceTemplate) {
     elements.workspaceTemplate.value = TEMPLATES[album.templateId] ? album.templateId : "garden";
   }
+  if (elements.workspaceLayout) {
+    elements.workspaceLayout.value = album.layout === "page-scan" ? "page-scan" : "mounted";
+  }
   if (elements.exportPreset) {
     elements.exportPreset.value = EXPORT_PRESETS[state.exportPreset] ? state.exportPreset : "full";
   }
@@ -1276,6 +1443,7 @@ function stepPage(amount) {
   const entries = buildViewEntries(state.album, state.mode);
   const next = Math.max(0, Math.min(state.position + amount, entries.length - 1));
   if (next !== state.position) {
+    state.turnDirection = amount > 0 ? "next" : "prev";
     state.position = next;
     renderStage();
     ensureStageVisible();
@@ -1701,6 +1869,33 @@ function bindEvents() {
     if (state.album.sourceType !== "sample") await persistOrNotify();
     showToast(`Switched theme to ${TEMPLATES[next].name}.`);
   });
+  elements.workspaceLayout?.addEventListener("change", async () => {
+    if (!state.album) return;
+    const nextLayout = elements.workspaceLayout.value === "page-scan" ? "page-scan" : "mounted";
+    if (nextLayout === state.album.layout) return;
+    const previousAlbum = { ...state.album };
+    state.album.layout = nextLayout;
+    state.album.updatedAt = new Date().toISOString();
+    const fromEntries = buildViewEntries(previousAlbum, state.mode);
+    const currentEntry = fromEntries[Math.max(0, Math.min(state.position, fromEntries.length - 1))];
+    const photoIndex = Number(currentEntry?.startIndex ?? 0);
+    if (state.position > 0) {
+      const nextEntries = buildViewEntries(state.album, state.mode);
+      let mapped = 1;
+      for (let i = 1; i < nextEntries.length; i += 1) {
+        const entry = nextEntries[i];
+        if (photoIndex >= entry.startIndex && photoIndex < entry.startIndex + (entry.items?.length || 1)) {
+          mapped = i;
+          break;
+        }
+      }
+      state.position = mapped;
+    }
+    updateAlbumSubheading();
+    renderStage();
+    if (state.album.sourceType !== "sample") await persistOrNotify();
+    showToast(nextLayout === "mounted" ? "Switched to Template album view." : "Switched to Full-page view.");
+  });
   elements.exportPreset?.addEventListener("change", () => {
     const next = elements.exportPreset.value;
     state.exportPreset = EXPORT_PRESETS[next] ? next : "full";
@@ -1757,7 +1952,9 @@ function bindEvents() {
   elements.previousPage.addEventListener("click", () => stepPage(-1));
   elements.nextPage.addEventListener("click", () => stepPage(1));
   elements.pageJump.addEventListener("change", () => {
-    state.position = Number(elements.pageJump.value);
+    const next = Number(elements.pageJump.value);
+    if (next !== state.position) state.turnDirection = next > state.position ? "next" : "prev";
+    state.position = next;
     renderStage();
     elements.pageJump.blur();
   });

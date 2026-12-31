@@ -104,17 +104,25 @@ test("loose-photo view creates cover, spreads, and photo-by-photo entries", () =
   assert.equal(photos[1].kind, "photo");
 });
 
-test("page-scan twin keeps exact uploaded order", () => {
+test("page-scan twin pairs 2 facing pages in double mode and 1 per page in single mode", () => {
   const album = {
     layout: "page-scan",
     items: [
       { id: "cover-page", pageLabel: "Page 1" },
       { id: "inside-page", pageLabel: "Page 2" },
+      { id: "last-page", pageLabel: "Page 3" },
     ],
   };
-  const entries = buildViewEntries(album, "double");
-  assert.deepEqual(entries.slice(1).map((entry) => entry.items[0].id), ["cover-page", "inside-page"]);
-  assert.deepEqual(entries.slice(1).map((entry) => entry.label), ["Page 1", "Page 2"]);
+  const doubleEntries = buildViewEntries(album, "double");
+  assert.equal(doubleEntries.length, 3);
+  assert.equal(doubleEntries[1].kind, "scan-spread");
+  assert.equal(doubleEntries[1].label, "Pages 1–2");
+  assert.deepEqual(doubleEntries[1].items.map((i) => i.id), ["cover-page", "inside-page"]);
+  assert.equal(doubleEntries[2].label, "Page 3");
+
+  const singleEntries = buildViewEntries(album, "single");
+  assert.deepEqual(singleEntries.slice(1).map((entry) => entry.items[0].id), ["cover-page", "inside-page", "last-page"]);
+  assert.deepEqual(singleEntries.slice(1).map((entry) => entry.label), ["Page 1", "Page 2", "Page 3"]);
 
   const videoAlbum = {
     layout: "page-scan",
@@ -124,7 +132,7 @@ test("page-scan twin keeps exact uploaded order", () => {
     ],
   };
   assert.deepEqual(
-    buildViewEntries(videoAlbum, "double").slice(1).map((entry) => entry.label),
+    buildViewEntries(videoAlbum, "single").slice(1).map((entry) => entry.label),
     ["Captured page 1", "Captured page 2"],
   );
 });
@@ -145,9 +153,10 @@ test("mapPositionAcrossModes preserves the reader's place across view modes", ()
     layout: "page-scan",
     items: Array.from({ length: 5 }, (_, index) => ({ id: `s-${index}`, pageLabel: "Page" })),
   };
-  for (const [from, to] of [["double", "single"], ["single", "photo"], ["photo", "double"]]) {
-    assert.equal(mapPositionAcrossModes(scans, from, 3, to), 3);
-  }
+  assert.equal(mapPositionAcrossModes(scans, "double", 2, "single"), 3);
+  assert.equal(mapPositionAcrossModes(scans, "single", 3, "double"), 2);
+  assert.equal(mapPositionAcrossModes(scans, "photo", 4, "double"), 2);
+  assert.equal(mapPositionAcrossModes(scans, "single", 3, "photo"), 3);
 });
 
 test("formatVideoPreflight summarizes length, samples, and mobile warnings", () => {
@@ -260,4 +269,6 @@ test("portable export ships strict CSP, lazy lightbox image, a11y labels, and to
   assert.ok(html.includes('touchstart'));
   assert.ok(html.includes('event.target===lightbox'));
   assert.ok(html.includes('document.getElementById("lb-media").innerHTML=""'));
+  assert.ok(html.includes('kind:"scan-spread"'));
+  assert.ok(html.includes('class="corners"'));
 });

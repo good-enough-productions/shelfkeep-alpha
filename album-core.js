@@ -243,6 +243,20 @@ export function buildViewEntries(album, mode) {
   }
 
   if (album.layout === "page-scan") {
+    if (mode === "double") {
+      return entries.concat(chunk(items, 2).map((pair, index) => {
+        const startIndex = index * 2;
+        const firstNo = startIndex + 1;
+        const lastNo = startIndex + pair.length;
+        const label = pair.length === 2 ? `Pages ${firstNo}–${lastNo}` : `Page ${firstNo}`;
+        return {
+          kind: "scan-spread",
+          label,
+          items: pair,
+          startIndex,
+        };
+      }));
+    }
     return entries.concat(items.map((item, index) => {
       const baseLabel = String(item.pageLabel || "Page").trim();
       return {

@@ -113,6 +113,20 @@ This table maps every finding from Source A (Audit) and Source B (Engineering) t
 
 ---
 
+## 3D. Owner Template-Album Review & Browser Audit (v1.3.0 → v1.4.0)
+
+Real-user feedback highlighted that video uploads still felt like *"looking at pictures someone took of an album"* instead of a tactile template photo album.
+
+| Finding | v1.4.0 Fix Implemented | Files Changed | Status |
+| :--- | :--- | :--- | :--- |
+| Video uploads forced raw `page-scan` layout even on Close-enough replica | Added pure zero-dependency `photo-cropper.js` (`isBlankAlbumPage`, `detectPrintBoxes`, `cropNormalizedBox`), verified numerically on local `260s` test video (`22` crops across 12 sampled pages); defaulted replica videos to `mounted` template layout with `#video-autocrop` checkbox. | `photo-cropper.js`, `app.js`, `index.html`, `tests/photo-cropper.test.js` | Shipped in v1.4.0 |
+| Forced `4/3`/`3/4` `object-fit: cover` sliced recipe titles & dark captions covered photos | Replaced with `.print-mat` archival white border + `object-fit: contain` (zero cropping!), vintage `.photo-corners`, and warm serif italic captions *below* each photo. | `app.js`, `styles.css`, `portable-export.js` | Shipped in v1.4.0 |
+| Open book lacked tactile textures, stacked paper edges, binder holes & page-turn motion | Added template-specific `Garden cloth`, stitched `Heritage leather`, and `Midnight linen` textures, brass/gold/pewter rings, stacked paper page edges, hole-punched margins, centered `data-count="1"` / `"2"` grids, and 3D page-turn animations. | `app.js`, `styles.css`, `portable-export.js` | Shipped in v1.4.0 |
+| True-twin mode ignored `Double page` vs `Single page` | Added `scan-spread` pairing 2 facing pages (`Pages 1–2`) inside `.album-book` in `double` mode, archival `.album-book.single` in `single` mode, and live `#workspace-layout` toggle. | `album-core.js`, `app.js`, `index.html`, `portable-export.js`, `tests/album-core.test.js` | Shipped in v1.4.0 |
+| Photo dialog close `×` crowded **Next →** button | Increased `.dialog-panel` top padding for clean breathing room. | `styles.css` | Shipped in v1.4.0 |
+
+---
+
 ## 4. Pre-Launch SEO Flip Checklist
 
 When exiting the invite-only alpha and preparing for public launch, execute the following exact 2-line switch:

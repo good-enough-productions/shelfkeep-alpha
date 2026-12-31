@@ -4,8 +4,9 @@ ShelfKeep turns local photos or a page-flip video into an interactive digital ph
 
 ## Public beta scope
 
-What works in v1.3.0 (see `CHANGELOG.md`):
+What works in v1.4.0 (see `CHANGELOG.md`):
 
+- Video print auto-cropper & tactile template album: `photo-cropper.js` detects and crops individual printed photos off flip-through album pages (skipping blank cream pages) and mounts them uncropped into **Garden cloth**, **Heritage leather**, or **Midnight linen** books with vintage photo corners, captions below each print, stacked paper edges, 3D page turns, 2-page facing True-twin spreads, and a live **Template album / Full-page view** toggle.
 - Sample mode: try 6 synthetic keepsakes with zero upload, respecting your selected tier and template without ever overwriting or clearing a saved album.
 - Photo/video pre-flight & frame curation: flags iPhone HEIC files, QuickTime `.MOV`/`.M4V` codecs, large batches, duration/sample spacing, and blurry shots; supports **←/→ reorder**, **Set cover**, **Remove**, and multi-step **Undo last removal**.
 - Export size transparency & sharing preset: live `(~X.X MB)` estimate on the download button, **Full quality** vs. **Smaller for sharing** (1200px / 0.78 JPEG), large-export note, strict zero-network CSP inside exported HTML files, and 1-click **Copy share note**.

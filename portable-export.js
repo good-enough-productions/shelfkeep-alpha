@@ -50,18 +50,28 @@ export function buildPortableAlbumDocument(album) {
     button:hover,button.active{color:#211b15;background:#f0e5d2}button{cursor:pointer}button:disabled{opacity:.38;cursor:default}select{max-width:240px;color:#251f19;background:#f7f1e6}
     main{flex:1;display:flex;flex-direction:column;align-items:center;padding:22px 16px 42px}.nav{position:sticky;top:68px;z-index:25;justify-content:center;width:100%;padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(30,26,22,.92)}
     .search{min-width:180px;color:#211d18;background:#f8f3e9}#stage{display:grid;min-height:560px;width:100%;place-items:center;padding:20px}#hint{margin-top:12px;color:#bfb5a6;font-size:12px;text-align:center}
-    .cover{display:grid;min-height:560px;width:min(470px,90vw);grid-template-rows:1fr auto;padding:24px;border:8px solid var(--cover-dark);border-radius:8px 13px 13px 8px;color:var(--accent);background:var(--cover);box-shadow:0 28px 70px rgba(0,0,0,.58)}
+    .cover{position:relative;display:grid;min-height:560px;width:min(470px,90vw);grid-template-rows:1fr auto;padding:26px;border:1px solid rgba(255,255,255,.2);border-radius:6px 14px 14px 6px;color:var(--accent);background:linear-gradient(90deg,rgba(0,0,0,.32) 0,rgba(255,255,255,.08) 18px,transparent 40px),repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 4px),var(--cover);box-shadow:inset -10px 0 18px rgba(0,0,0,.2),4px 6px 0 #ebe3d0,8px 10px 0 rgba(0,0,0,.22),0 28px 70px rgba(0,0,0,.58)}
     .cover img{width:100%;height:390px;object-fit:cover;border:9px solid #fffaf0;box-shadow:0 8px 18px rgba(0,0,0,.28)}.cover-blank{display:grid;place-items:center;border:1px solid currentColor;font:46px Georgia,serif}.cover-title{text-align:center;padding-top:18px}.cover-title strong{display:block;font:500 34px Georgia,serif}.cover-title span{font-size:10px;letter-spacing:.14em;text-transform:uppercase}
-    .book{display:grid;width:min(1160px,100%);grid-template-columns:1fr 34px 1fr;padding:9px;border:7px solid var(--cover);background:var(--cover);box-shadow:0 28px 75px rgba(0,0,0,.58);border-radius:6px}.book.single{max-width:680px;grid-template-columns:1fr}
-    .page{position:relative;display:grid;min-height:540px;align-content:center;gap:16px;padding:28px;background:var(--paper);box-shadow:inset 0 0 18px rgba(58,39,20,.1)}.page.left{padding-right:48px;box-shadow:inset -12px 0 18px rgba(58,39,20,.12)}.page.right{padding-left:48px;box-shadow:inset 12px 0 18px rgba(58,39,20,.12)}
-    .gutter{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:linear-gradient(90deg,#2c2722,#777168 35%,#29241f 55%,#7e766b)}.ring{width:48px;height:10px;border-radius:99px;background:linear-gradient(#eee9df,#aaa49a 50%,#5c554c 80%,#d7d1c6);box-shadow:0 3px 5px rgba(0,0,0,.5)}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.print{padding:0;border:0;background:none;box-shadow:0 5px 12px rgba(35,24,14,.28);transform:rotate(var(--tilt,0))}.print:hover{transform:scale(1.03)}.print img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:6px solid #fffdfa}.print.portrait img{aspect-ratio:3/4}.caption{display:block;max-width:100%;padding:5px 6px;overflow:hidden;color:#ece5d9;background:rgba(35,29,24,.86);font-size:10px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
+    #stage{perspective:2200px}
+    .book{display:grid;width:min(1160px,100%);grid-template-columns:1fr 38px 1fr;padding:12px 15px;border:1px solid var(--cover-dark);background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),var(--cover);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 30px 76px rgba(0,0,0,.58);border-radius:9px}.book.single{max-width:680px;grid-template-columns:1fr}
+    .book.turn-next{animation:turnNext .34s cubic-bezier(.22,1,.36,1)}.book.turn-prev{animation:turnPrev .34s cubic-bezier(.22,1,.36,1)}@keyframes turnNext{0%{transform:rotateY(-5deg) translateX(10px);opacity:.74}100%{transform:none;opacity:1}}@keyframes turnPrev{0%{transform:rotateY(5deg) translateX(-10px);opacity:.74}100%{transform:none;opacity:1}}
+    .page{position:relative;display:grid;min-height:540px;align-content:center;gap:16px;padding:28px 28px 46px;background:repeating-linear-gradient(to bottom,transparent 0 26px,rgba(142,120,84,.11) 26px,rgba(142,120,84,.11) 27px),var(--paper);box-shadow:inset 0 0 18px rgba(58,39,20,.08)}.page.left{padding-right:46px;border-radius:3px 0 0 3px;box-shadow:-3px 0 0 #ebe3d0,-6px 0 0 #dfd5be,inset -20px 0 24px -12px rgba(58,39,20,.26)}.page.right{padding-left:46px;border-radius:0 3px 3px 0;box-shadow:3px 0 0 #ebe3d0,6px 0 0 #dfd5be,inset 20px 0 24px -12px rgba(58,39,20,.26)}
+    .book.single .page{padding:34px 34px 40px;border-radius:3px;box-shadow:3px 0 0 #ebe3d0,6px 0 0 #dfd5be,inset 0 0 18px rgba(58,39,20,.08)}
+    .gutter{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:34px 0;background:linear-gradient(90deg,#27211c,#5d554c 26%,#241e19 50%,#6b6359 74%,#29231e);box-shadow:inset 0 0 14px rgba(0,0,0,.7)}.ring{width:56px;height:11px;border-radius:99px;background:linear-gradient(#f3e6bd,#b79955 48%,#5a4923 82%,#e5d8b2);box-shadow:0 3px 5px rgba(0,0,0,.5)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center;justify-items:center}.page[data-count="1"] .grid,.page[data-count="2"] .grid{grid-template-columns:1fr}
+    .print{position:relative;display:inline-flex;flex-direction:column;align-items:center;max-width:100%;padding:0;border:0;background:none;transform:rotate(var(--tilt,0));transition:transform .16s ease}.print:hover{transform:rotate(0deg) scale(1.035);z-index:4}
+    .mat{position:relative;display:inline-block;max-width:100%;padding:7px;line-height:0;background:#fffefb;box-shadow:0 3px 7px rgba(38,25,12,.28),0 10px 20px rgba(38,25,12,.14)}.mat img{display:block;width:auto;height:auto;max-width:100%;max-height:210px;object-fit:contain;background:#f5f1e8}.page[data-count="1"] .mat img{max-height:380px}.page[data-count="2"] .mat img{max-height:195px}
+    .corners{position:absolute;inset:2px;pointer-events:none;opacity:.76;background:linear-gradient(135deg,#2d2620 0 8px,transparent 8.5px) top left/14px 14px no-repeat,linear-gradient(225deg,#2d2620 0 8px,transparent 8.5px) top right/14px 14px no-repeat,linear-gradient(45deg,#2d2620 0 8px,transparent 8.5px) bottom left/14px 14px no-repeat,linear-gradient(315deg,#2d2620 0 8px,transparent 8.5px) bottom right/14px 14px no-repeat}
+    .caption{display:-webkit-box;max-width:230px;margin-top:7px;padding:0 4px;overflow:hidden;color:#544738;font-family:Georgia,serif;font-style:italic;font-size:11.5px;line-height:1.3;text-align:center;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-overflow:ellipsis}
+    .pg-no{position:absolute;bottom:14px;right:18px;color:#8a8072;font-size:10px}.page.left .pg-no{right:auto;left:18px}
+    .scan-btn{display:grid;width:100%;place-items:center;padding:0;border:0;background:transparent;cursor:zoom-in}.scan-btn img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;object-fit:contain;border:6px solid #fffefb;box-shadow:0 5px 16px rgba(38,25,12,.24)}
     .scan,.photo{max-width:1080px;width:100%;text-align:center}.scan{padding:8px;border:7px solid var(--cover);background:var(--paper)}.scan button,.photo button{display:block;width:100%;padding:0;border:0;color:inherit;background:transparent}.scan img,.photo img{max-width:100%;max-height:70vh;object-fit:contain}.scan img{display:block;width:100%;background:#171412}.photo h2{margin:14px 0 4px;font:500 23px Georgia,serif}.photo p{margin:0;color:#d1c6b7}
     .results,.index{width:min(1120px,100%);margin:18px 0 0;padding:13px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:rgba(20,17,14,.55)}.results[hidden]{display:none}.results-grid,.index-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px;margin-top:10px}.result{overflow:hidden;padding:0;text-align:left}.result img{display:block;width:100%;height:96px;object-fit:cover}.result span{display:block;padding:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.index summary{cursor:pointer;font-family:Georgia,serif;font-size:16px;font-weight:600}.idx-item{padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#e4dbce;background:rgba(255,255,255,.04);font-size:11px;text-align:left}.idx-item strong,.idx-item span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.idx-item span{color:#aaa091;margin-top:3px}
     dialog{width:min(960px,calc(100vw - 24px));padding:0;border:1px solid rgba(255,255,255,.16);border-radius:12px;color:#f1e8dc;background:#211d19;box-shadow:0 28px 90px rgba(0,0,0,.7)}dialog::backdrop{background:rgba(8,7,6,.9)}.lb{padding:18px;text-align:center}.lb img{max-width:100%;max-height:70vh;object-fit:contain}.lb h2{margin:12px 0 4px;font:500 21px Georgia,serif}.lb p{color:#c8bdaf}.lb button{margin:4px}
     footer{padding:18px;color:#938a7d;font-size:11px;text-align:center}footer a{color:#e6c67e;text-decoration:underline}
     body.is-fullscreen{overflow:hidden}.is-fullscreen{position:fixed;inset:0;z-index:90;background:var(--desk);overflow:auto}
-    @media(max-width:780px){.nav{top:0}.book{grid-template-columns:1fr}.gutter{display:none}.page{min-height:440px}.page.left,.page.right{padding:22px;box-shadow:none}.page.right{border-top:8px solid var(--cover)}.controls{width:100%}.controls button{flex:1}header{position:relative}button,select,input{min-height:44px}}
+    @media(prefers-reduced-motion:reduce){.book.turn-next,.book.turn-prev{animation:none}}
+    @media(max-width:780px){.nav{top:0}.book{grid-template-columns:1fr}.gutter{display:none}.page{min-height:440px}.page.left,.page.right{padding:22px 22px 34px;box-shadow:none}.page.right{border-top:8px solid var(--cover)}.mat img{max-height:190px}.page[data-count="1"] .mat img{max-height:300px}.controls{width:100%}.controls button{flex:1}header{position:relative}button,select,input{min-height:44px}}
   </style>
 </head>
 <body>
@@ -96,7 +106,7 @@ export function buildPortableAlbumDocument(album) {
     (() => {
       const album = JSON.parse(document.getElementById("album-data").textContent);
       const palette = ${palette};
-      const state = { mode: "double", position: 0, lightboxIndex: 0 };
+      const state = { mode: "double", position: 0, lightboxIndex: 0, turn: "" };
       const esc = (value) => String(value ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
       const chunk = (items,size) => Array.from({length:Math.ceil(items.length/size)},(_,i)=>items.slice(i*size,i*size+size));
       const template = document.documentElement;
@@ -115,6 +125,9 @@ export function buildPortableAlbumDocument(album) {
           return output.concat(album.items.map((item,index)=>({kind:"photo",label:"Photo "+(index+1),items:[item],start:index})));
         }
         if (album.layout === "page-scan") {
+          if (state.mode === "double") {
+            return output.concat(chunk(album.items,2).map((pair,index)=>{const start=index*2;const label=pair.length===2?"Pages "+(start+1)+"\u2013"+(start+2):"Page "+(start+1);return {kind:"scan-spread",label,items:pair,start};}));
+          }
           return output.concat(album.items.map((item,index)=>{const baseLabel=item.pageLabel || "Page";return {kind:"scan",label:/\\d+$/.test(baseLabel) ? baseLabel : baseLabel + " " + (index + 1),items:[item],start:index};}));
         }
         const per = state.mode === "single" ? 4 : 8;
@@ -123,13 +136,17 @@ export function buildPortableAlbumDocument(album) {
 
       function printButton(item,index) {
         const globalIndex = album.items.findIndex((candidate)=>candidate.id===item.id);
-        const portrait = item.height > item.width;
-        return '<button class="print '+(portrait?"portrait":"")+'" title="Open this photo full size" data-item="'+globalIndex+'" style="--tilt:'+([-0.7,0.5,-0.3,0.8][index%4])+'deg"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'">'+(item.caption?'<span class="caption">'+esc(item.caption)+'</span>':'')+'</button>';
+        return '<button class="print" title="Open this photo full size" data-item="'+globalIndex+'" style="--tilt:'+([-0.7,0.5,-0.3,0.8][index%4])+'deg"><span class="mat"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"><span class="corners" aria-hidden="true"></span></span>'+(item.caption?'<span class="caption">'+esc(item.caption)+'</span>':'')+'</button>';
       }
 
-      function page(items,side,start) {
+      function page(items,side,start,num) {
         const body = items.length ? items.map((item,index)=>printButton(item,index+start)).join("") : "";
-        return '<section class="page '+side+'"><div class="grid">'+body+'</div></section>';
+        return '<section class="page '+side+'" data-count="'+items.length+'"><div class="grid">'+body+'</div>'+(num?'<span class="pg-no">'+num+'</span>':'')+'</section>';
+      }
+
+      function scanPage(item,side,index,num) {
+        if(!item) return '<section class="page '+side+'" data-count="0"></section>';
+        return '<section class="page '+side+'" data-count="1"><button type="button" class="scan-btn" data-item="'+index+'" title="Open this page full size"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"></button>'+(num?'<span class="pg-no">'+num+'</span>':'')+'</section>';
       }
 
       function render() {
@@ -137,19 +154,23 @@ export function buildPortableAlbumDocument(album) {
         state.position = Math.min(state.position, list.length-1);
         const current = list[state.position];
         const stage = document.getElementById("stage");
+        const turnCls = state.turn ? " turn-"+state.turn : "";
+        state.turn = "";
         if (current.kind === "cover") {
           const picture = album.cover?.dataUrl ? '<img src="'+esc(album.cover.dataUrl)+'" alt="Album cover" />' : '<div class="cover-blank">S</div>';
           stage.innerHTML = '<button class="cover" id="open-cover" title="Open the album and start turning pages">'+picture+'<span class="cover-title"><strong>'+esc(album.title)+'</strong><span>ShelfKeep digital album</span></span></button>';
-          document.getElementById("open-cover").onclick = () => { state.position = Math.min(1,list.length-1); render(); };
+          document.getElementById("open-cover").onclick = () => { state.turn="next"; state.position = Math.min(1,list.length-1); render(); };
+        } else if (current.kind === "scan-spread") {
+          stage.innerHTML = '<div class="book'+turnCls+'">'+scanPage(current.items[0],"left",current.start,current.start+1)+'<div class="gutter"><span class="ring"></span><span class="ring"></span><span class="ring"></span></div>'+scanPage(current.items[1],"right",current.start+1,current.items[1]?current.start+2:"")+'</div>';
         } else if (current.kind === "scan") {
-          stage.innerHTML = '<div class="scan"><button type="button" data-item="'+current.start+'" title="Open this page scan full size"><img src="'+esc(current.items[0].dataUrl)+'" alt="'+esc(current.items[0].title)+'"></button><div>'+esc(current.label)+'</div></div>';
+          stage.innerHTML = '<div class="book single'+turnCls+'">'+scanPage(current.items[0],"left",current.start,current.start+1)+'</div>';
         } else if (current.kind === "photo") {
           const item = current.items[0];
           stage.innerHTML = '<div class="photo"><button type="button" data-item="'+current.start+'" title="Open this photo full size"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"></button><h2>'+esc(item.title)+'</h2><p>'+esc(item.caption || item.sourceName)+'</p></div>';
         } else if (current.kind === "single") {
-          stage.innerHTML = '<div class="book single">'+page(current.items,"left",current.start)+'</div>';
+          stage.innerHTML = '<div class="book single'+turnCls+'">'+page(current.items,"left",current.start,state.position)+'</div>';
         } else {
-          stage.innerHTML = '<div class="book">'+page(current.items.slice(0,4),"left",current.start)+'<div class="gutter"><span class="ring"></span><span class="ring"></span><span class="ring"></span></div>'+page(current.items.slice(4),"right",current.start+4)+'</div>';
+          stage.innerHTML = '<div class="book'+turnCls+'">'+page(current.items.slice(0,4),"left",current.start,state.position*2-1)+'<div class="gutter"><span class="ring"></span><span class="ring"></span><span class="ring"></span></div>'+page(current.items.slice(4),"right",current.start+4,state.position*2)+'</div>';
         }
         document.querySelectorAll("[data-item]").forEach((button)=>button.addEventListener("click",()=>openPhoto(Number(button.dataset.item))));
         document.getElementById("previous").disabled = state.position === 0;
@@ -164,7 +185,7 @@ export function buildPortableAlbumDocument(album) {
 
       function step(amount) {
         const next = Math.min(Math.max(state.position+amount,0),entries().length-1);
-        if(next!==state.position){state.position=next;render();}
+        if(next!==state.position){state.turn=amount>0?"next":"prev";state.position=next;render();}
       }
       function entriesFor(mode){const previous=state.mode;state.mode=mode;const list=entries();state.mode=previous;return list;}
       function mapPosition(fromMode,fromPosition,toMode){

@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 > **Shared Context for GitHub Copilot & Contributors:** See [`docs/AUDIT_AND_FEEDBACK_LOG.md`](./docs/AUDIT_AND_FEEDBACK_LOG.md) for the complete 7.6/10 external website audit plus Antigravity's 7 additional engineering findings, [`docs/PROJECT_DOSSIER.md`](./docs/PROJECT_DOSSIER.md) for full product/market context, and [`readme.html`](./readme.html) for the plain-English user guide.
 
+## [1.4.0] - 2026-12-31
+
+Makes both photo uploads and album flip-through videos feel like a **real, tactile template photo album** instead of raw pictures taken of an album, fixing the layout/cropping gaps caught in live browser review.
+
+### Added
+- **Zero-Dependency Print Auto-Cropper (`photo-cropper.js`):** Pure ES module (`isBlankAlbumPage`, `detectPrintBoxes`, `cropNormalizedBox`) that detects individual printed photos on cream magnetic album pages (with dark-tabletop fallback), skips blank cream pages, removes thin binder lines, and mounts each cropped print individually into your chosen template album (`#video-autocrop`, on by default for Close-enough replica).
+- **Live Layout Switcher (`#workspace-layout`):** Switch any open album between **Template album** (mounted prints with photo corners on archival cotton pages) and **Full-page view** (facing 2-page scanned spreads) without rebuilding.
+- **2-Page Facing True-Twin Spreads (`scan-spread`):** In `Full-page view` / True-twin mode, **Double page** now pairs 2 facing pages across an open ring-bound book spread (`Pages 1–2`, `Pages 3–4`), while **Single page** shows 1 page framed in archival paper.
+- **Tactile Book Textures, Photo Corners & Page-Turn Motion:** Added template-specific bookcloth (`Garden cloth`), stitched saddle leather (`Heritage leather`), and navy linen (`Midnight linen`) textures, brass/gold/pewter binder rings, stacked paper page edges, subtle hole-punched binder margins, vintage archival photo-mounting corners, centered `data-count="1"` / `data-count="2"` page layouts, and smooth 3D page-turn animations (respecting `prefers-reduced-motion`).
+- **Unit Tests (`tests/photo-cropper.test.js`):** Added tests for blank-page detection, 4-print cream-page extraction & reading order, dark-tabletop fallback, box clamping, and `scan-spread` double-page spreads (`19/19` tests passing).
+
+### Fixed
+- **Video Uploads Bypassed Template Book:** Fixed `buildAlbum()` forcing raw `page-scan` layout for all video uploads even when **Close-enough replica** was selected. Videos now auto-crop and mount into your template album by default (with a checkbox to keep raw full pages).
+- **Photo Cropping & Dark Caption Overlays:** Removed forced `4/3`/`3/4` `object-fit: cover` cropping that sliced recipe card titles and Polaroids; prints now display their full uncropped image inside crisp white archival borders with captions set *below* the photo in warm serif italic ink.
+- **Portable Export Parity:** Mirrored `scan-spread`, archival `.print-mat` framing, vintage photo corners, stacked paper edges, and page-turn animation inside exported offline `.html` albums.
+- **Photo Modal Spacing:** Increased top padding inside `.dialog-panel` so the close button never crowds **Next →**.
+
 ## [1.3.0] - 2026-12-30
 
 Upgrades ShelfKeep to **Public Beta v1.3.0**, addressing the **v1.2.0 external audit** ([Google Doc](https://docs.google.com/document/d/1pqF3KEcYpP1N1WYxLOZHAyrATJa9NU4o77ySp6fDvYc/edit)) plus Antigravity's beta-readiness engineering, accessibility, and export audit.
