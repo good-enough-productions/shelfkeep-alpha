@@ -9,6 +9,8 @@ export function buildPortableAlbumDocument(album) {
     layout: album?.layout || "mounted",
     sourceType: album?.sourceType || "photos",
     templateId: template.id,
+    coverStyle: album?.coverStyle || (album?.coverTheme ? "matched" : album?.cover?.dataUrl ? "photo" : "template"),
+    coverTheme: album?.coverTheme || null,
     createdAt: album?.createdAt || new Date().toISOString(),
     cover: album?.cover?.dataUrl
       ? {
@@ -51,7 +53,7 @@ export function buildPortableAlbumDocument(album) {
     main{flex:1;display:flex;flex-direction:column;align-items:center;padding:22px 16px 42px}.nav{position:sticky;top:68px;z-index:25;justify-content:center;width:100%;padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(30,26,22,.92)}
     .search{min-width:180px;color:#211d18;background:#f8f3e9}#stage{display:grid;min-height:560px;width:100%;place-items:center;padding:20px}#hint{margin-top:12px;color:#bfb5a6;font-size:12px;text-align:center}
     .cover{position:relative;display:grid;min-height:560px;width:min(470px,90vw);grid-template-rows:1fr auto;padding:26px;border:1px solid rgba(255,255,255,.2);border-radius:6px 14px 14px 6px;color:var(--accent);background:linear-gradient(90deg,rgba(0,0,0,.32) 0,rgba(255,255,255,.08) 18px,transparent 40px),repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 4px),var(--cover);box-shadow:inset -10px 0 18px rgba(0,0,0,.2),4px 6px 0 #ebe3d0,8px 10px 0 rgba(0,0,0,.22),0 28px 70px rgba(0,0,0,.58)}
-    .cover img{width:100%;height:390px;object-fit:cover;border:9px solid #fffaf0;box-shadow:0 8px 18px rgba(0,0,0,.28)}.cover-blank{display:grid;place-items:center;border:1px solid currentColor;font:46px Georgia,serif}.cover-title{text-align:center;padding-top:18px}.cover-title strong{display:block;font:500 34px Georgia,serif}.cover-title span{font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+    .cover img{width:100%;height:390px;object-fit:cover;border:9px solid #fffaf0;box-shadow:0 8px 18px rgba(0,0,0,.28)}.cover-blank{display:grid;place-items:center;border:1px solid currentColor;font:46px Georgia,serif}.cover-embossed{position:relative;display:grid;min-height:420px;place-items:center;padding:34px 28px;border:1.5px solid color-mix(in srgb,var(--accent) 62%,transparent);border-radius:4px;text-align:center}.cover-embossed::before{position:absolute;inset:9px;border:1px solid color-mix(in srgb,var(--accent) 42%,transparent);border-radius:2px;pointer-events:none;content:""}.cover-embossed-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:14px}.cover-crest{display:grid;width:72px;height:72px;place-items:center;border:1.5px solid currentColor;border-radius:50%;font:34px Georgia,serif;background:rgba(0,0,0,.1)}.cover-embossed strong{display:block;font:500 clamp(26px,4vw,38px)/1.12 Georgia,serif}.cover-embossed-inner>span:last-child{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.88}.cover[data-material="leather"]{background:radial-gradient(circle at 22% 18%,rgba(255,220,190,.14),transparent 46%),repeating-radial-gradient(circle at 0 0,rgba(0,0,0,.06) 0 2px,transparent 2px 6px),linear-gradient(145deg,var(--cover),var(--cover-dark))}.cover[data-material="cloth"]{background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.045) 0 1px,transparent 1px 3px),linear-gradient(145deg,var(--cover),var(--cover-dark))}.cover[data-material="linen"]{background:repeating-linear-gradient(45deg,rgba(255,255,255,.028) 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.04) 0 1px,transparent 1px 5px),linear-gradient(145deg,var(--cover),var(--cover-dark))}.cover-title{text-align:center;padding-top:18px}.cover-title strong{display:block;font:500 34px Georgia,serif}.cover-title span{font-size:10px;letter-spacing:.14em;text-transform:uppercase}
     #stage{perspective:2200px}
     .book{display:grid;width:min(1160px,100%);grid-template-columns:1fr 38px 1fr;padding:12px 15px;border:1px solid var(--cover-dark);background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),var(--cover);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 30px 76px rgba(0,0,0,.58);border-radius:9px}.book.single{max-width:680px;grid-template-columns:1fr}
     .book.turn-next{animation:turnNext .34s cubic-bezier(.22,1,.36,1)}.book.turn-prev{animation:turnPrev .34s cubic-bezier(.22,1,.36,1)}@keyframes turnNext{0%{transform:rotateY(-5deg) translateX(10px);opacity:.74}100%{transform:none;opacity:1}}@keyframes turnPrev{0%{transform:rotateY(5deg) translateX(-10px);opacity:.74}100%{transform:none;opacity:1}}
@@ -157,8 +159,22 @@ export function buildPortableAlbumDocument(album) {
         const turnCls = state.turn ? " turn-"+state.turn : "";
         state.turn = "";
         if (current.kind === "cover") {
-          const picture = album.cover?.dataUrl ? '<img src="'+esc(album.cover.dataUrl)+'" alt="Album cover" />' : '<div class="cover-blank">S</div>';
-          stage.innerHTML = '<button class="cover" id="open-cover" title="Open the album and start turning pages">'+picture+'<span class="cover-title"><strong>'+esc(album.title)+'</strong><span>ShelfKeep digital album</span></span></button>';
+          const style = album.coverStyle || (album.coverTheme ? "matched" : album.cover?.dataUrl ? "photo" : "template");
+          const useMatched = style === "matched" && album.coverTheme?.coverHex;
+          const useEmbossed = style === "template" || (style === "matched" && !album.cover?.dataUrl) || useMatched;
+          const cHex = useMatched ? album.coverTheme.coverHex : palette.cover;
+          const cdHex = useMatched ? album.coverTheme.coverDarkHex : palette.coverDark;
+          const aHex = useMatched ? album.coverTheme.accentHex : palette.accent;
+          const mat = useMatched ? (album.coverTheme.material || "cloth") : (album.templateId === "heritage" ? "leather" : album.templateId === "midnight" ? "linen" : "cloth");
+          const tierLabel = album.tier === "twin" ? "Exact-page twin preview" : "ShelfKeep digital album";
+          const monogram = esc((album.title || "S").trim().charAt(0).toUpperCase() || "S");
+          const inlineStyle = '--cover:'+esc(cHex)+';--cover-dark:'+esc(cdHex)+';--accent:'+esc(aHex)+';';
+          if (useEmbossed) {
+            stage.innerHTML = '<button class="cover" id="open-cover" data-material="'+esc(mat)+'" style="'+inlineStyle+'" title="Open the album and start turning pages"><span class="cover-embossed"><span class="cover-embossed-inner"><span class="cover-crest">'+monogram+'</span><strong>'+esc(album.title)+'</strong><span>'+tierLabel+'</span></span></span></button>';
+          } else {
+            const picture = album.cover?.dataUrl ? '<img src="'+esc(album.cover.dataUrl)+'" alt="Album cover" />' : '<div class="cover-blank">'+monogram+'</div>';
+            stage.innerHTML = '<button class="cover" id="open-cover" data-material="'+esc(mat)+'" style="'+inlineStyle+'" title="Open the album and start turning pages">'+picture+'<span class="cover-title"><strong>'+esc(album.title)+'</strong><span>'+tierLabel+'</span></span></button>';
+          }
           document.getElementById("open-cover").onclick = () => { state.turn="next"; state.position = Math.min(1,list.length-1); render(); };
         } else if (current.kind === "scan-spread") {
           stage.innerHTML = '<div class="book'+turnCls+'">'+scanPage(current.items[0],"left",current.start,current.start+1)+'<div class="gutter"><span class="ring"></span><span class="ring"></span><span class="ring"></span></div>'+scanPage(current.items[1],"right",current.start+1,current.items[1]?current.start+2:"")+'</div>';

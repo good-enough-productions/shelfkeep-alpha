@@ -35,7 +35,7 @@
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "ShelfKeep Beta",
-    "softwareVersion": "1.4.0",
+    "softwareVersion": "1.5.0",
     "isAccessibleForFree": true,
     "url": "https://good-enough-productions.github.io/shelfkeep-alpha/",
     "applicationCategory": "MultimediaApplication",
@@ -83,7 +83,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=1.4.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.5.0" />
 </head>
 <body>
   <header class="site-header">
@@ -105,7 +105,7 @@
         <h1>Turn the physical keepsakes you love into an album you can actually flip through.</h1>
         <p class="hero-lede">
           Turn old photo albums, kids&rsquo; drawings, and handwritten recipe cards into a private, flip-through
-          digital album right in this tab&mdash;<strong>$0 local export, zero uploads.</strong>
+          digital album right in this tab &mdash; <strong>$0 local export, zero uploads.</strong>
           Optional human-assisted services (True twin est. $49&ndash;$149/album, Photo restoration est. $5&ndash;$12/photo)
           are only quoted if you request them.
         </p>
@@ -284,7 +284,16 @@
       <div class="workspace-heading">
         <div>
           <p id="album-eyebrow" class="eyebrow">Close-enough replica</p>
-          <h2 id="album-heading" tabindex="-1">Your digital album</h2>
+          <div class="album-title-row">
+            <h2 id="album-heading" tabindex="-1" title="Click Rename to give this album a friendly title">Your digital album</h2>
+            <button id="edit-album-title" class="title-edit-button" type="button" title="Rename this album">&#9998; Rename</button>
+          </div>
+          <div id="album-title-editor" class="album-title-editor" hidden>
+            <label class="visually-hidden" for="album-title-input">Album title</label>
+            <input id="album-title-input" type="text" maxlength="80" autocomplete="off" placeholder="Family Keepsake Album" />
+            <button id="save-album-title" class="button button-primary" type="button" title="Save the new album title">Save</button>
+            <button id="cancel-album-title" class="button button-quiet" type="button" title="Cancel renaming this album">Cancel</button>
+          </div>
           <p id="album-subheading" class="section-copy"></p>
         </div>
         <div class="workspace-actions">
@@ -292,6 +301,11 @@
             <option value="garden">Garden cloth</option>
             <option value="heritage">Heritage leather</option>
             <option value="midnight">Midnight linen</option>
+          </select>
+          <select id="workspace-cover-style" class="workspace-template" aria-label="Album cover style" title="Switch between a color-matched hardcover, classic template cover, or photo inset cover">
+            <option value="matched">Matched hardcover</option>
+            <option value="template">Classic cover</option>
+            <option value="photo">Photo inset cover</option>
           </select>
           <select id="workspace-layout" class="workspace-template" aria-label="Album layout style" title="Switch between mounted template album pages and exact page-scan spreads">
             <option value="mounted">Template album</option>
@@ -425,7 +439,7 @@
   </main>
 
   <footer class="site-footer">
-    <span>ShelfKeep Public Beta v1.4.0 - Built by Good Enough Productions</span>
+    <span>ShelfKeep Public Beta v1.5.0 - Built by Good Enough Productions</span>
     <span>Browser-enforced connect-src 'none' CSP - your photos never leave this tab.</span>
     <nav class="footer-links" aria-label="Footer links">
       <a href="./readme.html" title="Read the plain-English guide to ShelfKeep">Plain-English Guide</a>
@@ -480,13 +494,23 @@
       <button id="copy-inquiry" class="button button-primary" type="button" title="Copy this request message to your clipboard">Copy request message</button>
       <a id="mailto-inquiry" class="button button-secondary" href="mailto:" title="Open a draft email with this request message">Open email draft</a>
     </div>
-    <p class="inquiry-email-tip">Opening an email draft leaves the <strong>To:</strong> field ready for your beta invite contact address (or reply directly to Danny&rsquo;s invite email).</p>
+    <p class="inquiry-email-tip">Opening an email draft leaves the <strong>To:</strong> field ready for your beta invite contact address (or reply directly to your invite email).</p>
   </dialog>
 
   <dialog id="photo-dialog" class="photo-dialog" aria-label="Photo details and story editor">
     <div class="photo-dialog-frame">
       <button id="close-photo-dialog" class="dialog-close" type="button" aria-label="Close photo" title="Close the photo viewer">&times;</button>
-      <div id="dialog-image-wrap" class="dialog-image-wrap"></div>
+      <div class="dialog-media-column">
+        <div id="dialog-image-wrap" class="dialog-image-wrap"></div>
+        <div id="crop-controls" class="crop-controls" hidden>
+          <span class="crop-hint">Drag across the photo to select one print.</span>
+          <div class="crop-control-buttons">
+            <button id="crop-add-new" class="button button-primary" type="button" title="Save the selected region as a new separate photo in the album">Add as new photo</button>
+            <button id="crop-replace-current" class="button button-secondary" type="button" title="Replace this photo with only the selected region">Replace this photo</button>
+            <button id="crop-cancel" class="button button-quiet" type="button" title="Exit Crop / Split mode">Done</button>
+          </div>
+        </div>
+      </div>
       <div class="dialog-panel">
         <div class="dialog-nav">
           <button id="dialog-previous" class="button button-secondary" type="button" title="View the previous photo">&larr; Previous</button>
@@ -501,6 +525,13 @@
           <span>Story or back-of-photo note</span>
           <textarea id="dialog-caption" rows="5" maxlength="1200" placeholder="Who is here? Where and when was this taken?"></textarea>
         </label>
+        <p id="dialog-split-tip" class="dialog-split-tip" hidden>Tip: Multiple photos in one frame? Click <strong>Crop / Split</strong> below to separate them.</p>
+        <div class="dialog-manage-actions">
+          <button id="crop-photo-toggle" class="button button-quiet" type="button" title="Drag a rectangle over this photo to split overlapping prints or re-crop it">Crop / Split</button>
+          <button id="replace-photo" class="button button-quiet" type="button" title="Replace this photo with a retaken or cleaner image from your device">Retake / Replace</button>
+          <input id="replace-photo-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif" />
+          <button id="delete-photo" class="button button-danger-quiet" type="button" title="Remove this photo from the album (can be restored with Undo)">Delete photo</button>
+        </div>
         <div class="dialog-actions">
           <button id="download-photo" class="button button-secondary" type="button" title="Save this photo to your device">Download photo</button>
           <button id="save-photo-note" class="button button-primary" type="button" title="Save changes to this photo's title and story note">Save note</button>
@@ -512,6 +543,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=1.4.0"></script>
+  <script type="module" src="./app.js?v=1.5.0"></script>
 </body>
 </html>

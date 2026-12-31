@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 > **Shared Context for GitHub Copilot & Contributors:** See [`docs/AUDIT_AND_FEEDBACK_LOG.md`](./docs/AUDIT_AND_FEEDBACK_LOG.md) for the complete 7.6/10 external website audit plus Antigravity's 7 additional engineering findings, [`docs/PROJECT_DOSSIER.md`](./docs/PROJECT_DOSSIER.md) for full product/market context, and [`readme.html`](./readme.html) for the plain-English user guide.
 
+## [1.5.0] - 2026-12-31
+
+Upgrades **ShelfKeep Public Beta** with smart color-matched hardcovers, inline album renaming, in-viewer **Crop / Split**, **Retake / Replace**, **Delete photo**, smarter overlapping-photo splitting in `photo-cropper.js`, and quick visual polish wins from the browser UX review.
+
+### Added
+- **Smart Cover Color Matching & Cover Styles (`sampleCoverTheme()`, `#workspace-cover-style`):** Samples the center `36%×36%` of the real album cover frame (ignoring wood tabletops and flash glare), matches its color and material (`leather`, `cloth`, or `linen`), and renders an embossed gold-foil hardcover instead of pasting a raw tabletop photo onto the cover. Switch anytime between **Matched hardcover**, **Classic cover**, and **Photo inset cover** (both in-app and in exported offline HTML).
+- **Friendly Camera-Filename Cleanup & Inline Title Editing:** Added `isCameraFilename()` and `friendlyAlbumTitle()` so raw phone video names like `PXL_20261231_042705194.TS.mp4` default to `"Family Keepsake Album"`, plus an inline **✎ Rename** editor (`#edit-album-title`) that immediately updates the heading, cover, IndexedDB, and exported HTML title/filename.
+- **In-Viewer Crop / Split, Retake / Replace & Delete (`#photo-dialog`):** Added interactive pointer-drag **Crop / Split** directly inside the photo viewer (**Add as new photo** stays open so you can slice 2–3 overlapping prints in seconds, or **Replace this photo**), **Retake / Replace** image swap preserving title/story, and **Delete photo** wired to the multi-step Undo stack. Raw-page fallbacks show a `"Split / crop"` pill in curation and an inline tip in the viewer.
+- **Overlapping-Photo Splitter & Tabletop Margin Masking (`photo-cropper.js` v2):** Added `detectPageBounds()` (keeps dark wood borders from fusing with edge prints), `hasPhotoDetail()` (rejects blank yellowed cream strips), `isolatedBrightCard` detection, and recursive `splitMergedCluster()` (waist/notch + strong full-width edge seam detection) to split 2–3 touching/overlapping prints. Verified on the real local `260s` test video (`22 → 38` clean crops across 12 sampled pages) and `25/25` unit tests.
+
+### Fixed
+- **Browser UX Review Polish Wins:** Added right clearance on `.inquiry-dialog h2` (fixes mobile `×` overlap), cleaned hero em-dash spacing and generic `"reply directly to your invite email"` copy, aligned all 4 service-card price footers with flex column layout, balanced 6-item curation/index grids (`minmax(280px, 1fr)`), and styled `#cover-file` (`::file-selector-button`).
+
 ## [1.4.0] - 2026-12-31
 
 Makes both photo uploads and album flip-through videos feel like a **real, tactile template photo album** instead of raw pictures taken of an album, fixing the layout/cropping gaps caught in live browser review.

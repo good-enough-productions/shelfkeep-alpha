@@ -127,6 +127,17 @@ Real-user feedback highlighted that video uploads still felt like *"looking at p
 
 ---
 
+## 3E. Cover Overhaul, In-Viewer Split/Delete & Overlapping-Photo Splitter (v1.4.0 → v1.5.0)
+
+| Finding | v1.5.0 Fix Implemented | Files Changed | Status |
+| :--- | :--- | :--- | :--- |
+| Raw video cover pasted tabletop photo + `PXL_...TS` filename as title | Added `sampleCoverTheme()` (`36%×36%` center color, glare-trimmed), embossed `Matched hardcover` / `Classic cover` / `Photo inset cover` switcher, `friendlyAlbumTitle()`, and inline **✎ Rename**. | `photo-cropper.js`, `album-core.js`, `index.html`, `app.js`, `styles.css`, `portable-export.js` | Shipped in v1.5.0 |
+| No delete, retake, or split/crop inside open photo viewer | Added **Crop / Split** (drag box → **Add as new photo** / **Replace this photo**), **Retake / Replace**, and **Delete photo** with Undo stack and `"Split / crop"` fallback pill. | `index.html`, `app.js`, `styles.css` | Shipped in v1.5.0 |
+| Overlapping photos merged, blank cream strip false positives, tabletop bleed | Added `detectPageBounds()`, `hasPhotoDetail()`, `isolatedBrightCard`, and recursive `splitMergedCluster()` (waist + straight-edge seam detection). Real test video: `22 → 38` crops across 12 pages. | `photo-cropper.js`, `tests/photo-cropper.test.js` | Shipped in v1.5.0 |
+| Remaining browser UX review polish wins | Mobile inquiry modal `×` clearance, hero em-dash spacing, generic invite-email copy, aligned service-card footers, balanced 3×2 grids, styled `#cover-file`. | `index.html`, `styles.css` | Shipped in v1.5.0 |
+
+---
+
 ## 4. Pre-Launch SEO Flip Checklist
 
 When exiting the invite-only alpha and preparing for public launch, execute the following exact 2-line switch:

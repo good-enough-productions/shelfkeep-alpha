@@ -10,6 +10,8 @@ import {
   detectVideoCodecHint,
   estimateExportBytes,
   formatVideoPreflight,
+  friendlyAlbumTitle,
+  isCameraFilename,
   mapPositionAcrossModes,
   meanFrameDifference,
   sampleFrameTimes,
@@ -271,4 +273,28 @@ test("portable export ships strict CSP, lazy lightbox image, a11y labels, and to
   assert.ok(html.includes('document.getElementById("lb-media").innerHTML=""'));
   assert.ok(html.includes('kind:"scan-spread"'));
   assert.ok(html.includes('class="corners"'));
+  assert.ok(html.includes('cover-embossed'));
+});
+
+test("isCameraFilename and friendlyAlbumTitle clean up raw phone video names", () => {
+  assert.equal(isCameraFilename("PXL_20261231_042705194.TS.mp4"), true);
+  assert.equal(isCameraFilename("IMG_4821.MOV"), true);
+  assert.equal(isCameraFilename("20250412_193012.mp4"), true);
+  assert.equal(isCameraFilename("Grandma_1995_Album.mp4"), false);
+
+  assert.equal(friendlyAlbumTitle("PXL_20261231_042705194.TS.mp4"), "Family Keepsake Album");
+  assert.equal(friendlyAlbumTitle("Grandma_1995_Album.mp4"), "Grandma 1995 Album");
+});
+
+test("portable export persists coverStyle and coverTheme for matched hardcovers", () => {
+  const html = buildPortableAlbumDocument({
+    title: "Rose Album",
+    templateId: "midnight",
+    coverStyle: "matched",
+    coverTheme: { coverHex: "#a86b6e", coverDarkHex: "#794d4f", accentHex: "#f5ebd6", material: "leather" },
+    items: [{ id: "1", title: "Page 1", dataUrl: "data:image/jpeg;base64,AA==" }],
+  });
+  assert.ok(html.includes('"coverStyle":"matched"'));
+  assert.ok(html.includes('"coverHex":"#a86b6e"'));
+  assert.ok(html.includes('"material":"leather"'));
 });

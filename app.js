@@ -12,6 +12,7 @@ import {
   estimateExportBytes,
   formatBytes,
   formatVideoPreflight,
+  friendlyAlbumTitle,
   mapPositionAcrossModes,
   meanFrameDifference,
   sampleFrameTimes,
@@ -21,10 +22,10 @@ import {
   titleFromFilename,
 } from "./album-core.js";
 import { buildPortableAlbumDocument } from "./portable-export.js";
-import { cropNormalizedBox, detectPrintBoxes, isBlankAlbumPage } from "./photo-cropper.js";
+import { cropNormalizedBox, detectPrintBoxes, isBlankAlbumPage, sampleCoverTheme } from "./photo-cropper.js";
 import { createSampleAlbumBlobs } from "./sample-album.js";
 
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.5.0";
 const DB_NAME = "shelfkeep-public-alpha";
 const DB_STORE = "albums";
 const MAX_VIDEO_BYTES = 1.5 * 1024 ** 3;
@@ -46,6 +47,8 @@ const state = {
   position: 0,
   turnDirection: null,
   lightboxIndex: 0,
+  cropMode: false,
+  cropSelection: null,
   exportPreset: "full",
   objectUrls: new Set(),
   remember: true,
@@ -82,6 +85,11 @@ const elements = {
   workspace: document.getElementById("album-workspace"),
   albumEyebrow: document.getElementById("album-eyebrow"),
   albumHeading: document.getElementById("album-heading"),
+  editAlbumTitle: document.getElementById("edit-album-title"),
+  albumTitleEditor: document.getElementById("album-title-editor"),
+  albumTitleInput: document.getElementById("album-title-input"),
+  saveAlbumTitle: document.getElementById("save-album-title"),
+  cancelAlbumTitle: document.getElementById("cancel-album-title"),
   albumSubheading: document.getElementById("album-subheading"),
   stage: document.getElementById("album-stage"),
   stageShell: document.getElementById("album-stage-shell"),
@@ -100,6 +108,15 @@ const elements = {
   clearAlbum: document.getElementById("clear-album"),
   dialog: document.getElementById("photo-dialog"),
   dialogImageWrap: document.getElementById("dialog-image-wrap"),
+  cropControls: document.getElementById("crop-controls"),
+  cropAddNew: document.getElementById("crop-add-new"),
+  cropReplaceCurrent: document.getElementById("crop-replace-current"),
+  cropCancel: document.getElementById("crop-cancel"),
+  cropPhotoToggle: document.getElementById("crop-photo-toggle"),
+  replacePhoto: document.getElementById("replace-photo"),
+  replacePhotoFile: document.getElementById("replace-photo-file"),
+  deletePhoto: document.getElementById("delete-photo"),
+  dialogSplitTip: document.getElementById("dialog-split-tip"),
   dialogTitle: document.getElementById("dialog-title"),
   dialogCaption: document.getElementById("dialog-caption"),
   dialogPosition: document.getElementById("dialog-position"),
@@ -125,6 +142,7 @@ const elements = {
   mailtoInquiry: document.getElementById("mailto-inquiry"),
   inquirySource: document.getElementById("inquiry-source"),
   workspaceTemplate: document.getElementById("workspace-template"),
+  workspaceCoverStyle: document.getElementById("workspace-cover-style"),
   workspaceLayout: document.getElementById("workspace-layout"),
   photoPreflight: document.getElementById("photo-preflight"),
   videoPreflight: document.getElementById("video-preflight"),
@@ -213,9 +231,10 @@ function inferTitle(files) {
   const first = Array.from(files || [])[0];
   const relativePath = first?.webkitRelativePath || "";
   if (relativePath.includes("/")) {
-    return titleFromFilename(relativePath.split("/")[0]);
+    return friendlyAlbumTitle(relativePath.split("/")[0], "Family Keepsake Album");
   }
-  return first ? titleFromFilename(first.name).replace(/\s+(Img|Image|Photo|Scan)\s+\d+$/i, "") : "Family Album";
+  if (!first) return "Family Keepsake Album";
+  return friendlyAlbumTitle(first.name, "Family Keepsake Album").replace(/\s+(Img|Image|Photo|Scan)\s+\d+$/i, "");
 }
 
 function setSource(source) {
@@ -536,6 +555,7 @@ async function extractVideoAlbum(file, { autoCrop = false } = {}) {
     }
 
     let cover = null;
+    let coverTheme = null;
     let previousSignature = null;
     const candidates = [];
 
@@ -579,6 +599,19 @@ async function extractVideoAlbum(file, { autoCrop = false } = {}) {
       const changedEnough = sceneChange > 0.017;
 
       if (!cover) {
+        const themeCanvas = document.createElement("canvas");
+        try {
+          themeCanvas.width = 160;
+          themeCanvas.height = 160;
+          const tCtx = themeCanvas.getContext("2d", { willReadFrequently: true });
+          tCtx.drawImage(canvas, 0, 0, 160, 160);
+          const tData = tCtx.getImageData(0, 0, 160, 160);
+          coverTheme = sampleCoverTheme(tData.data, 160, 160);
+        } catch {
+          coverTheme = null;
+        } finally {
+          releaseCanvas(themeCanvas);
+        }
         cover = {
           blob: await canvasBlob(canvas, "image/jpeg", 0.9),
           width: canvas.width,
@@ -695,6 +728,7 @@ async function extractVideoAlbum(file, { autoCrop = false } = {}) {
                 motion: page.motion,
                 sharpness: page.sharpness,
                 needsReview: page.needsReview,
+                isRawPageFallback: true,
                 ...region,
               });
             }
@@ -711,6 +745,7 @@ async function extractVideoAlbum(file, { autoCrop = false } = {}) {
       if (croppedItems.length) {
         return {
           cover,
+          coverTheme,
           items: croppedItems,
           sampledFrames: times.length,
           duration: video.duration,
@@ -721,6 +756,7 @@ async function extractVideoAlbum(file, { autoCrop = false } = {}) {
     setProgress(`Finalizing cover and ${pages.length} page${pages.length === 1 ? "" : "s"}...`, 92);
     return {
       cover,
+      coverTheme,
       items: pages,
       sampledFrames: times.length,
       duration: video.duration,
@@ -846,6 +882,8 @@ function serializableAlbum(album) {
     layout: album.layout,
     sourceType: album.sourceType,
     templateId: album.templateId,
+    coverStyle: album.coverStyle || (album.coverTheme ? "matched" : album.cover?.blob ? "photo" : "template"),
+    coverTheme: album.coverTheme || null,
     createdAt: album.createdAt,
     updatedAt: album.updatedAt,
     remember: Boolean(state.remember),
@@ -867,6 +905,7 @@ function serializableAlbum(album) {
       sourceName: item.sourceName,
       timestamp: item.timestamp,
       needsReview: Boolean(item.needsReview),
+      isRawPageFallback: Boolean(item.isRawPageFallback),
       width: item.width,
       height: item.height,
       blob: item.blob,
@@ -1009,6 +1048,10 @@ async function buildAlbum() {
       layout: tier === "twin" ? "page-scan" : "mounted",
       sourceType,
       templateId: chooseTemplate(elements.template.value),
+      coverTheme: videoStats?.coverTheme || null,
+      coverStyle: (sourceType === "video" && tier === "replica" && !explicitCover && videoStats?.coverTheme)
+        ? "matched"
+        : (cover ? "photo" : "template"),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       cover,
@@ -1110,16 +1153,44 @@ function renderCover() {
   const album = state.album;
   const title = escapeHtml(album.title);
   const templateId = TEMPLATES[album.templateId] ? album.templateId : "garden";
+  const template = TEMPLATES[templateId] || TEMPLATES.garden;
+  const style = album.coverStyle || (album.coverTheme ? "matched" : album.cover?.url ? "photo" : "template");
+  const useMatched = style === "matched" && Boolean(album.coverTheme?.coverHex);
+  const useEmbossed = style === "template" || useMatched || (style === "matched" && !album.cover?.url);
+  const coverHex = useMatched ? album.coverTheme.coverHex : template.cover;
+  const coverDarkHex = useMatched ? album.coverTheme.coverDarkHex : template.coverDark;
+  const accentHex = useMatched ? album.coverTheme.accentHex : template.accent;
+  const material = useMatched
+    ? (album.coverTheme.material || "cloth")
+    : (templateId === "heritage" ? "leather" : templateId === "midnight" ? "linen" : "cloth");
+  const monogram = escapeHtml((album.title || "S").trim().charAt(0).toUpperCase() || "S");
+  const tierLabel = album.tier === "twin" ? "Exact-page twin preview" : "Close-enough replica";
+  const coverStyleAttr = `--book-cover:${escapeHtml(coverHex)};--book-cover-dark:${escapeHtml(coverDarkHex)};--paper:${escapeHtml(template.paper)};--accent:${escapeHtml(accentHex)};`;
+
+  if (useEmbossed) {
+    return `
+      <button type="button" title="Open this album cover" class="album-cover" data-template="${escapeHtml(templateId)}" data-material="${escapeHtml(material)}" data-open-cover="true" style="${coverStyleAttr}">
+        <span class="cover-embossed">
+          <span class="cover-embossed-inner">
+            <span class="cover-crest" aria-hidden="true">${monogram}</span>
+            <h3>${title}</h3>
+            <p>${tierLabel}</p>
+          </span>
+        </span>
+      </button>
+    `;
+  }
+
   const coverImage = album.cover?.url;
   const body = coverImage
     ? `<span class="album-cover-image"><img src="${escapeHtml(coverImage)}" alt="${title} cover" /></span>`
-    : '<span class="album-cover-blank"><span class="cover-monogram">S</span></span>';
+    : `<span class="album-cover-blank"><span class="cover-monogram">${monogram}</span></span>`;
   return `
-    <button type="button" title="Open this album cover" class="album-cover ${coverImage ? "has-image" : ""}" data-template="${escapeHtml(templateId)}" data-open-cover="true" style="${styleForTemplate(templateId)}">
+    <button type="button" title="Open this album cover" class="album-cover ${coverImage ? "has-image" : ""}" data-template="${escapeHtml(templateId)}" data-material="${escapeHtml(material)}" data-open-cover="true" style="${coverStyleAttr}">
       ${body}
       <span class="album-cover-title">
         <h3>${title}</h3>
-        <p>${album.tier === "twin" ? "Exact-page twin preview" : "Close-enough replica"}</p>
+        <p>${tierLabel}</p>
       </span>
     </button>
   `;
@@ -1293,6 +1364,7 @@ function renderCuration() {
         <strong>#${String(index + 1).padStart(2, "0")} - ${escapeHtml(item.title)}</strong>
         <span>${escapeHtml(item.sourceName || item.pageLabel || "")}</span>
         ${item.needsReview ? '<span class="blur-pill">Check blur</span>' : ""}
+        ${item.isRawPageFallback ? '<span class="split-pill">Split / crop</span>' : ""}
       </div>
       <div class="curation-actions curation-order-actions">
         <button type="button" class="nav-button" data-move-item="${escapeHtml(item.id)}" data-move-delta="-1" ${index === 0 ? "disabled" : ""} aria-label="Move ${escapeHtml(item.title)} earlier" title="Move ${escapeHtml(item.title)} earlier in the album">&larr;</button>
@@ -1378,7 +1450,9 @@ async function setCoverFromItem(itemId) {
     URL.revokeObjectURL(oldCoverUrl);
     state.objectUrls.delete(oldCoverUrl);
   }
+  state.album.coverStyle = "photo";
   state.album.updatedAt = new Date().toISOString();
+  if (elements.workspaceCoverStyle) elements.workspaceCoverStyle.value = "photo";
   renderStage();
   updateExportEstimate();
   if (state.album.sourceType !== "sample") await persistOrNotify();
@@ -1398,6 +1472,12 @@ function renderWorkspace() {
   elements.albumHeading.textContent = album.title;
   if (elements.workspaceTemplate) {
     elements.workspaceTemplate.value = TEMPLATES[album.templateId] ? album.templateId : "garden";
+  }
+  if (elements.workspaceCoverStyle) {
+    const matchedOpt = elements.workspaceCoverStyle.querySelector('option[value="matched"]');
+    if (matchedOpt) matchedOpt.disabled = !album.coverTheme;
+    const effective = album.coverStyle || (album.coverTheme ? "matched" : album.cover?.url ? "photo" : "template");
+    elements.workspaceCoverStyle.value = effective === "matched" && !album.coverTheme ? "template" : effective;
   }
   if (elements.workspaceLayout) {
     elements.workspaceLayout.value = album.layout === "page-scan" ? "page-scan" : "mounted";
@@ -1465,9 +1545,255 @@ function openPhoto(itemId) {
   }
 }
 
+function exitCropMode() {
+  state.cropMode = false;
+  state.cropSelection = null;
+  if (elements.cropControls) elements.cropControls.hidden = true;
+  if (elements.cropPhotoToggle) elements.cropPhotoToggle.textContent = "Crop / Split";
+  const stage = elements.dialogImageWrap?.querySelector(".crop-stage");
+  if (stage) {
+    const img = stage.querySelector("img");
+    if (img) elements.dialogImageWrap.replaceChildren(img);
+  }
+}
+
+function attachCropOverlay() {
+  const img = elements.dialogImageWrap?.querySelector("img");
+  if (!img) return;
+  const stage = document.createElement("div");
+  stage.className = "crop-stage";
+  const overlay = document.createElement("div");
+  overlay.className = "crop-overlay";
+  const boxEl = document.createElement("div");
+  boxEl.className = "crop-box";
+  boxEl.hidden = true;
+  overlay.append(boxEl);
+  img.replaceWith(stage);
+  stage.append(img, overlay);
+
+  let start = null;
+  const pointFromEvent = (event) => {
+    const rect = overlay.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width)));
+    const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / Math.max(1, rect.height)));
+    return { x, y };
+  };
+  const renderBox = (sel) => {
+    if (!sel || sel.w < 0.02 || sel.h < 0.02) {
+      boxEl.hidden = true;
+      return;
+    }
+    boxEl.hidden = false;
+    boxEl.style.left = `${sel.x * 100}%`;
+    boxEl.style.top = `${sel.y * 100}%`;
+    boxEl.style.width = `${sel.w * 100}%`;
+    boxEl.style.height = `${sel.h * 100}%`;
+  };
+  overlay.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    overlay.setPointerCapture?.(event.pointerId);
+    start = pointFromEvent(event);
+    state.cropSelection = { x: start.x, y: start.y, w: 0, h: 0 };
+    renderBox(state.cropSelection);
+  });
+  overlay.addEventListener("pointermove", (event) => {
+    if (!start) return;
+    const cur = pointFromEvent(event);
+    const x = Math.min(start.x, cur.x);
+    const y = Math.min(start.y, cur.y);
+    const w = Math.abs(cur.x - start.x);
+    const h = Math.abs(cur.y - start.y);
+    state.cropSelection = { x, y, w, h };
+    renderBox(state.cropSelection);
+  });
+  const finish = () => {
+    start = null;
+    if (state.cropSelection && (state.cropSelection.w < 0.03 || state.cropSelection.h < 0.03)) {
+      state.cropSelection = null;
+      renderBox(null);
+    }
+  };
+  overlay.addEventListener("pointerup", finish);
+  overlay.addEventListener("pointercancel", finish);
+}
+
+function toggleCropMode() {
+  if (state.cropMode) {
+    exitCropMode();
+    return;
+  }
+  state.cropMode = true;
+  state.cropSelection = null;
+  if (elements.cropControls) elements.cropControls.hidden = false;
+  if (elements.cropPhotoToggle) elements.cropPhotoToggle.textContent = "Exit Crop";
+  attachCropOverlay();
+}
+
+async function applyCropSelection(mode) {
+  const item = state.album?.items[state.lightboxIndex];
+  const sel = state.cropSelection;
+  if (!item || !sel || sel.w < 0.03 || sel.h < 0.03) {
+    showToast("Drag a rectangle across the photo first.");
+    return;
+  }
+  const canvas = document.createElement("canvas");
+  try {
+    const bitmap = await decodeBitmap(item.blob);
+    const img = bitmap || await loadImageElement(item.blob);
+    const fw = Number(bitmap?.width || img.naturalWidth || img.width || 0);
+    const fh = Number(bitmap?.height || img.naturalHeight || img.height || 0);
+    if (!fw || !fh) {
+      bitmap?.close();
+      throw new Error("Could not read image dimensions.");
+    }
+    canvas.width = fw;
+    canvas.height = fh;
+    canvas.getContext("2d", { alpha: false }).drawImage(img, 0, 0, fw, fh);
+    bitmap?.close();
+
+    const rect = cropNormalizedBox(fw, fh, sel, 32);
+    if (!rect) throw new Error("Selected crop region is too small.");
+    const region = await cropCanvasRegion(canvas, rect, 0.9);
+    const newUrl = URL.createObjectURL(region.blob);
+    state.objectUrls.add(newUrl);
+
+    if (mode === "add") {
+      const insertAt = state.lightboxIndex + 1;
+      const newItem = {
+        id: createId("crop"),
+        title: `${item.title} (split)`,
+        caption: "",
+        pageLabel: item.pageLabel,
+        sourceName: `${item.sourceName} (split)`,
+        needsReview: false,
+        isRawPageFallback: false,
+        ...region,
+        url: newUrl,
+      };
+      state.album.items.splice(insertAt, 0, newItem);
+      state.album.updatedAt = new Date().toISOString();
+      state.cropSelection = null;
+      const boxEl = elements.dialogImageWrap?.querySelector(".crop-box");
+      if (boxEl) boxEl.hidden = true;
+      elements.dialogPosition.textContent = `${state.lightboxIndex + 1} of ${state.album.items.length}`;
+      if (elements.deletePhoto) elements.deletePhoto.disabled = state.album.items.length <= 1;
+      updateAlbumSubheading();
+      renderStage();
+      renderIndex();
+      renderCuration();
+      updateExportEstimate();
+      if (state.album.sourceType !== "sample") await persistOrNotify();
+      showToast("Added cropped region as a new photo! Keep dragging to split more.");
+    } else {
+      const oldUrl = item.url;
+      item.blob = region.blob;
+      item.width = region.width;
+      item.height = region.height;
+      item.url = newUrl;
+      item.isRawPageFallback = false;
+      if (oldUrl && oldUrl !== state.album.cover?.url) {
+        URL.revokeObjectURL(oldUrl);
+        state.objectUrls.delete(oldUrl);
+      }
+      state.album.updatedAt = new Date().toISOString();
+      exitCropMode();
+      renderPhotoDialog();
+      renderStage();
+      renderIndex();
+      renderCuration();
+      updateExportEstimate();
+      if (state.album.sourceType !== "sample") await persistOrNotify();
+      showToast("Replaced photo with cropped region.");
+    }
+  } catch (error) {
+    showToast(`Could not crop photo: ${error.message}`, 5000);
+  } finally {
+    releaseCanvas(canvas);
+  }
+}
+
+async function replaceCurrentPhotoFile(file) {
+  const item = state.album?.items[state.lightboxIndex];
+  if (!item || !file) return;
+  if (!isSupportedImage(file)) {
+    showToast("Choose a JPG, PNG, WebP, or AVIF image to replace this photo.");
+    return;
+  }
+  try {
+    const normalized = await normalizeImage(file, state.album.tier === "twin" ? 2600 : 1900);
+    const oldUrl = item.url;
+    const newUrl = URL.createObjectURL(normalized.blob);
+    state.objectUrls.add(newUrl);
+    item.blob = normalized.blob;
+    item.width = normalized.width;
+    item.height = normalized.height;
+    item.url = newUrl;
+    item.sourceName = file.name;
+    item.needsReview = false;
+    item.isRawPageFallback = false;
+    if (oldUrl && oldUrl !== state.album.cover?.url) {
+      URL.revokeObjectURL(oldUrl);
+      state.objectUrls.delete(oldUrl);
+    }
+    state.album.updatedAt = new Date().toISOString();
+    exitCropMode();
+    renderPhotoDialog();
+    renderStage();
+    renderIndex();
+    renderCuration();
+    updateExportEstimate();
+    if (state.album.sourceType !== "sample") await persistOrNotify();
+    showToast("Photo replaced with your new image.");
+  } catch (error) {
+    showToast(`Could not replace photo: ${error.message}`, 5000);
+  }
+}
+
+async function deleteCurrentDialogPhoto() {
+  const items = state.album?.items || [];
+  if (items.length <= 1) return;
+  const item = items[state.lightboxIndex];
+  if (!item) return;
+  exitCropMode();
+  await removeCurationItem(item.id);
+  if (!state.album?.items.length) {
+    elements.dialog.close();
+    return;
+  }
+  state.lightboxIndex = Math.min(state.lightboxIndex, state.album.items.length - 1);
+  renderPhotoDialog();
+  showToast("Photo removed. Use Undo last removal in curation to restore.");
+}
+
+function openTitleEditor() {
+  if (!state.album || !elements.albumTitleEditor || !elements.albumTitleInput) return;
+  elements.albumTitleInput.value = state.album.title;
+  elements.albumTitleEditor.hidden = false;
+  elements.albumTitleInput.focus();
+  elements.albumTitleInput.select();
+}
+
+function closeTitleEditor() {
+  if (elements.albumTitleEditor) elements.albumTitleEditor.hidden = true;
+}
+
+async function commitTitleEditor() {
+  if (!state.album || !elements.albumTitleInput || elements.albumTitleEditor?.hidden) return;
+  const next = elements.albumTitleInput.value.trim();
+  closeTitleEditor();
+  if (!next || next === state.album.title) return;
+  state.album.title = next;
+  state.album.updatedAt = new Date().toISOString();
+  elements.albumHeading.textContent = next;
+  renderStage();
+  if (state.album.sourceType !== "sample") await persistOrNotify();
+  showToast(`Renamed album to "${next}".`);
+}
+
 function renderPhotoDialog() {
   const item = state.album?.items[state.lightboxIndex];
   if (!item) return;
+  exitCropMode();
   if (elements.dialogImageWrap) {
     const img = document.createElement("img");
     img.src = item.url;
@@ -1480,6 +1806,8 @@ function renderPhotoDialog() {
   elements.dialogSource.textContent = item.sourceName || "Local photo";
   elements.dialogPrevious.disabled = state.album.items.length < 2;
   elements.dialogNext.disabled = state.album.items.length < 2;
+  if (elements.deletePhoto) elements.deletePhoto.disabled = state.album.items.length <= 1;
+  if (elements.dialogSplitTip) elements.dialogSplitTip.hidden = !item.isRawPageFallback;
 }
 
 async function syncDirtyPhotoEdits({ quiet = true } = {}) {
@@ -1869,6 +2197,39 @@ function bindEvents() {
     if (state.album.sourceType !== "sample") await persistOrNotify();
     showToast(`Switched theme to ${TEMPLATES[next].name}.`);
   });
+  elements.workspaceCoverStyle?.addEventListener("change", async () => {
+    if (!state.album) return;
+    const next = elements.workspaceCoverStyle.value;
+    state.album.coverStyle = next === "matched" && !state.album.coverTheme ? "template" : next;
+    state.album.updatedAt = new Date().toISOString();
+    renderStage();
+    if (state.album.sourceType !== "sample") await persistOrNotify();
+    const label = next === "matched" ? "Matched hardcover" : next === "template" ? "Classic cover" : "Photo inset cover";
+    showToast(`Switched cover style to ${label}.`);
+  });
+  elements.editAlbumTitle?.addEventListener("click", openTitleEditor);
+  elements.saveAlbumTitle?.addEventListener("click", () => void commitTitleEditor());
+  elements.cancelAlbumTitle?.addEventListener("click", closeTitleEditor);
+  elements.albumTitleInput?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void commitTitleEditor();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeTitleEditor();
+    }
+  });
+  elements.cropPhotoToggle?.addEventListener("click", toggleCropMode);
+  elements.cropAddNew?.addEventListener("click", () => void applyCropSelection("add"));
+  elements.cropReplaceCurrent?.addEventListener("click", () => void applyCropSelection("replace"));
+  elements.cropCancel?.addEventListener("click", exitCropMode);
+  elements.replacePhoto?.addEventListener("click", () => elements.replacePhotoFile?.click());
+  elements.replacePhotoFile?.addEventListener("change", () => {
+    const f = elements.replacePhotoFile.files?.[0];
+    elements.replacePhotoFile.value = "";
+    if (f) void replaceCurrentPhotoFile(f);
+  });
+  elements.deletePhoto?.addEventListener("click", () => void deleteCurrentDialogPhoto());
   elements.workspaceLayout?.addEventListener("change", async () => {
     if (!state.album) return;
     const nextLayout = elements.workspaceLayout.value === "page-scan" ? "page-scan" : "mounted";
@@ -1918,6 +2279,7 @@ function bindEvents() {
   });
   elements.undoRemoveFrame?.addEventListener("click", () => void undoRemoveCurationItem());
   elements.dialog?.addEventListener("close", () => {
+    exitCropMode();
     if (elements.dialogImageWrap) elements.dialogImageWrap.innerHTML = "";
     if (state.lastDialogTrigger?.isConnected) state.lastDialogTrigger.focus();
   });

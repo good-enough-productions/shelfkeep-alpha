@@ -4,9 +4,10 @@ ShelfKeep turns local photos or a page-flip video into an interactive digital ph
 
 ## Public beta scope
 
-What works in v1.4.0 (see `CHANGELOG.md`):
+What works in v1.5.0 (see `CHANGELOG.md`):
 
-- Video print auto-cropper & tactile template album: `photo-cropper.js` detects and crops individual printed photos off flip-through album pages (skipping blank cream pages) and mounts them uncropped into **Garden cloth**, **Heritage leather**, or **Midnight linen** books with vintage photo corners, captions below each print, stacked paper edges, 3D page turns, 2-page facing True-twin spreads, and a live **Template album / Full-page view** toggle.
+- Color-matched hardcovers, inline renaming & in-viewer editing: samples the center of your real cover frame (ignoring tabletops) for an embossed **Matched hardcover**, cleans up raw camera filenames (`PXL_...`), lets you **✎ Rename** inline, and adds in-viewer **Crop / Split**, **Retake / Replace**, and **Delete photo** with Undo.
+- Video print auto-cropper v2 & tactile template album: `photo-cropper.js` masks tabletop margins, rejects blank cream strips, splits touching/overlapping photo stacks, and mounts cropped prints uncropped into **Garden cloth**, **Heritage leather**, or **Midnight linen** books with vintage photo corners, captions below each print, stacked paper edges, 3D page turns, 2-page facing True-twin spreads, and a live **Template album / Full-page view** toggle.
 - Sample mode: try 6 synthetic keepsakes with zero upload, respecting your selected tier and template without ever overwriting or clearing a saved album.
 - Photo/video pre-flight & frame curation: flags iPhone HEIC files, QuickTime `.MOV`/`.M4V` codecs, large batches, duration/sample spacing, and blurry shots; supports **←/→ reorder**, **Set cover**, **Remove**, and multi-step **Undo last removal**.
 - Export size transparency & sharing preset: live `(~X.X MB)` estimate on the download button, **Full quality** vs. **Smaller for sharing** (1200px / 0.78 JPEG), large-export note, strict zero-network CSP inside exported HTML files, and 1-click **Copy share note**.

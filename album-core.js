@@ -71,6 +71,23 @@ export function titleFromFilename(filename) {
   return base.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+export function isCameraFilename(filename) {
+  const name = String(filename ?? "").replace(/^.*[\\/]/, "").trim();
+  if (!name) return false;
+  return (
+    /^(pxl|img|vid|dji|mvimg|dsc|mov|mvi|dcim|capture|screen)[_\-\s]?\d{4,}/i.test(name)
+    || /^\d{8}[_\-\s]\d{4,}/.test(name)
+    || /\.ts(\.[^.]+)?$/i.test(name)
+  );
+}
+
+export function friendlyAlbumTitle(filename, fallback = "Family Keepsake Album") {
+  const name = String(filename ?? "").replace(/^.*[\\/]/, "").trim();
+  if (!name || isCameraFilename(name)) return fallback;
+  const cleaned = titleFromFilename(name);
+  return !cleaned || cleaned === "Untitled photo" ? fallback : cleaned;
+}
+
 export function slugify(value) {
   const slug = String(value ?? "")
     .normalize("NFKD")

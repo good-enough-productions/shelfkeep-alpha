@@ -1,4 +1,4 @@
-// Pure zero-dependency client-side print auto-cropper for album flip-through videos.
+// Pure zero-dependency client-side print auto-cropper and cover color matcher.
 // Operates strictly on raw RGBA Uint8ClampedArray / Uint8Array pixel buffers so it works
 // identically in the browser (Canvas 2D getImageData) and in Node unit tests.
 
@@ -11,6 +11,98 @@ function pixelSaturation(r, g, b) {
   if (max === 0) return 0;
   const min = Math.min(r, g, b);
   return (max - min) / max;
+}
+
+function clampByte(v) {
+  return Math.max(0, Math.min(255, Math.round(v)));
+}
+
+function rgbToHex(r, g, b) {
+  return `#${clampByte(r).toString(16).padStart(2, "0")}${clampByte(g).toString(16).padStart(2, "0")}${clampByte(b).toString(16).padStart(2, "0")}`;
+}
+
+function rgbToHue(r, g, b) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  if (delta < 1) return 0;
+  let h = 0;
+  if (max === r) h = ((g - b) / delta) % 6;
+  else if (max === g) h = (b - r) / delta + 2;
+  else h = (r - g) / delta + 4;
+  return (h * 60 + 360) % 360;
+}
+
+export function sampleCoverTheme(rgba, width, height) {
+  const fallback = {
+    coverHex: "#566d5e",
+    coverDarkHex: "#3e4e44",
+    accentHex: "#e6c880",
+    material: "cloth",
+  };
+  if (!rgba || !width || !height || rgba.length < width * height * 4) return fallback;
+
+  // Sample strictly the center 36% x 36% to ignore outer tabletop/background.
+  const x0 = Math.floor(width * 0.32);
+  const x1 = Math.max(x0 + 1, Math.floor(width * 0.68));
+  const y0 = Math.floor(height * 0.32);
+  const y1 = Math.max(y0 + 1, Math.floor(height * 0.68));
+
+  const samples = [];
+  const stepX = Math.max(1, Math.floor((x1 - x0) / 48));
+  const stepY = Math.max(1, Math.floor((y1 - y0) / 48));
+  for (let y = y0; y < y1; y += stepY) {
+    for (let x = x0; x < x1; x += stepX) {
+      const idx = (y * width + x) * 4;
+      const r = rgba[idx];
+      const g = rgba[idx + 1];
+      const b = rgba[idx + 2];
+      samples.push({ r, g, b, luma: pixelLuma(r, g, b) });
+    }
+  }
+  if (!samples.length) return fallback;
+
+  // Trim extreme top/bottom 10% brightness outliers (e.g. flash glare or deep creases).
+  samples.sort((a, b) => a.luma - b.luma);
+  const lo = Math.floor(samples.length * 0.1);
+  const hi = Math.max(lo + 1, Math.ceil(samples.length * 0.9));
+  let sumR = 0;
+  let sumG = 0;
+  let sumB = 0;
+  const count = hi - lo;
+  for (let i = lo; i < hi; i += 1) {
+    sumR += samples[i].r;
+    sumG += samples[i].g;
+    sumB += samples[i].b;
+  }
+  const r = sumR / count;
+  const g = sumG / count;
+  const b = sumB / count;
+  const luma = pixelLuma(r, g, b);
+  const sat = pixelSaturation(r, g, b);
+  const hue = rgbToHue(r, g, b);
+
+  let material = "linen";
+  if (sat >= 0.12 && (hue <= 48 || hue >= 305)) {
+    material = "leather";
+  } else if (sat >= 0.1 && hue >= 75 && hue <= 185) {
+    material = "cloth";
+  } else {
+    material = "linen";
+  }
+
+  const coverHex = rgbToHex(r, g, b);
+  const coverDarkHex = rgbToHex(r * 0.72, g * 0.72, b * 0.72);
+  let accentHex = "#e6c880";
+  if (luma > 180) {
+    accentHex = "#2d241c";
+  } else if (material === "leather" && hue >= 305) {
+    accentHex = "#f5ebd6";
+  } else if (material === "linen" && sat < 0.25 && luma < 110) {
+    accentHex = "#f0dfb6";
+  }
+
+  return { coverHex, coverDarkHex, accentHex, material };
 }
 
 export function isBlankAlbumPage(rgba, width, height) {
@@ -49,7 +141,6 @@ export function isBlankAlbumPage(rgba, width, height) {
 
 function erodeSquare(src, width, height, radius) {
   const out = new Uint8Array(width * height);
-  // Separable 1D horizontal then vertical min pass for O(W*H) speed.
   const tmp = new Uint8Array(width * height);
   for (let y = 0; y < height; y += 1) {
     const rowOffset = y * width;
@@ -183,6 +274,182 @@ function extractComponents(mask, width, height) {
   return components;
 }
 
+function hasPhotoDetail(lumas, sats, width, box) {
+  const padX = Math.floor(box.w * 0.15);
+  const padY = Math.floor(box.h * 0.15);
+  const x0 = box.x + padX;
+  const x1 = Math.max(x0 + 1, box.x + box.w - padX);
+  const y0 = box.y + padY;
+  const y1 = Math.max(y0 + 1, box.y + box.h - padY);
+
+  let count = 0;
+  let sum = 0;
+  let sumSq = 0;
+  let satCount = 0;
+  for (let y = y0; y < y1; y += 1) {
+    const row = y * width;
+    for (let x = x0; x < x1; x += 1) {
+      const idx = row + x;
+      const l = lumas[idx];
+      count += 1;
+      sum += l;
+      sumSq += l * l;
+      if (sats[idx] > 0.22) satCount += 1;
+    }
+  }
+  if (!count) return false;
+  const mean = sum / count;
+  const stdLuma = Math.sqrt(Math.max(0, sumSq / count - mean * mean));
+  const satFrac = satCount / count;
+  return !(stdLuma < 15 && satFrac < 0.08);
+}
+
+function findBestSplitAlongAxis(box, axis, lumas, mask, width) {
+  const isHoriz = axis === "y"; // split horizontal line at some y between box.y..box.y+box.h
+  const spanLen = isHoriz ? box.h : box.w;
+  const crossLen = isHoriz ? box.w : box.h;
+  if (spanLen < 24 || crossLen < 16) return -1;
+
+  const startOffset = Math.floor(spanLen * 0.18);
+  const endOffset = Math.ceil(spanLen * 0.82);
+  const crossPad = Math.floor(crossLen * 0.15);
+  const crossStart = crossPad;
+  const crossEnd = Math.max(crossStart + 1, crossLen - crossPad);
+  const crossCount = crossEnd - crossStart;
+
+  const grads = new Float32Array(endOffset - startOffset);
+  const stepFracs = new Float32Array(endOffset - startOffset);
+  const coverage = new Float32Array(endOffset - startOffset);
+  let maxCov = 0;
+
+  for (let off = startOffset; off < endOffset; off += 1) {
+    let gradSum = 0;
+    let strongSteps = 0;
+    let covSum = 0;
+    for (let c = crossStart; c < crossEnd; c += 1) {
+      const idxPrev = isHoriz
+        ? (box.y + Math.max(0, off - 1)) * width + (box.x + c)
+        : (box.y + c) * width + (box.x + Math.max(0, off - 1));
+      const idxNext = isHoriz
+        ? (box.y + Math.min(box.h - 1, off + 1)) * width + (box.x + c)
+        : (box.y + c) * width + (box.x + Math.min(box.w - 1, off + 1));
+      const idxCur = isHoriz
+        ? (box.y + off) * width + (box.x + c)
+        : (box.y + c) * width + (box.x + off);
+      const diff = Math.abs(lumas[idxNext] - lumas[idxPrev]);
+      gradSum += diff;
+      if (diff >= 18) strongSteps += 1;
+      if (mask && mask[idxCur]) covSum += 1;
+    }
+    const g = gradSum / crossCount;
+    const sf = strongSteps / crossCount;
+    const cov = covSum / crossCount;
+    grads[off - startOffset] = g;
+    stepFracs[off - startOffset] = sf;
+    coverage[off - startOffset] = cov;
+    if (cov > maxCov) maxCov = cov;
+  }
+
+  const sortedGrads = Array.from(grads).sort((a, b) => a - b);
+  const medianGrad = sortedGrads[Math.floor(sortedGrads.length * 0.5)] || 0;
+  const edgeThreshold = Math.max(24, medianGrad * 2.6);
+
+  let bestOff = -1;
+  let bestScore = 0;
+  for (let i = 0; i < grads.length; i += 1) {
+    const off = startOffset + i;
+    const g = grads[i];
+    const sf = stepFracs[i];
+    const cov = coverage[i];
+    const isEdgeSeam = g >= edgeThreshold && sf >= 0.72;
+    const isWaist = mask && maxCov > 0.25 && cov < maxCov * 0.72;
+    if (!isEdgeSeam && !isWaist) continue;
+    const score = (isEdgeSeam ? (g / Math.max(1, edgeThreshold)) * sf : 0) + (isWaist ? (1 - cov / maxCov) * 1.6 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      bestOff = off;
+    }
+  }
+  return bestOff;
+}
+
+function splitMergedCluster(box, lumas, sats, mask, width, height, depth = 0) {
+  const total = width * height;
+  const areaFrac = (box.w * box.h) / total;
+  const aspect = Math.max(box.w, box.h) / Math.max(Math.min(box.w, box.h), 1);
+
+  if (depth >= 2 || (areaFrac <= 0.16 && aspect <= 1.75)) {
+    return [box];
+  }
+
+  const primaryAxis = box.h >= box.w ? "y" : "x";
+  const axes = areaFrac > 0.24 ? [primaryAxis, primaryAxis === "y" ? "x" : "y"] : [primaryAxis];
+
+  const minW = Math.max(14, Math.floor(width * 0.14));
+  const minH = Math.max(14, Math.floor(height * 0.14));
+
+  for (const axis of axes) {
+    const splitOff = findBestSplitAlongAxis(box, axis, lumas, mask, width);
+    if (splitOff < 0) continue;
+
+    const first = axis === "y"
+      ? { x: box.x, y: box.y, w: box.w, h: splitOff, area: box.w * splitOff }
+      : { x: box.x, y: box.y, w: splitOff, h: box.h, area: splitOff * box.h };
+    const second = axis === "y"
+      ? { x: box.x, y: box.y + splitOff, w: box.w, h: box.h - splitOff, area: box.w * (box.h - splitOff) }
+      : { x: box.x + splitOff, y: box.y, w: box.w - splitOff, h: box.h, area: (box.w - splitOff) * box.h };
+
+    const validChild = (c) => {
+      if (c.w < minW || c.h < minH) return false;
+      const cAspect = Math.max(c.w, c.h) / Math.max(Math.min(c.w, c.h), 1);
+      if (cAspect > 2.4) return false;
+      return hasPhotoDetail(lumas, sats, width, c);
+    };
+
+    if (validChild(first) && validChild(second)) {
+      return [
+        ...splitMergedCluster(first, lumas, sats, mask, width, height, depth + 1),
+        ...splitMergedCluster(second, lumas, sats, mask, width, height, depth + 1),
+      ];
+    }
+  }
+
+  return [box];
+}
+
+function detectPageBounds(lumas, sats, width, height, p80) {
+  const thresh = p80 - 24;
+  let minY = 0;
+  let maxY = height - 1;
+  let minX = 0;
+  let maxX = width - 1;
+
+  const rowBright = (y) => {
+    let hit = 0;
+    const row = y * width;
+    for (let x = 0; x < width; x += 1) {
+      if (lumas[row + x] >= thresh && sats[row + x] < 0.25) hit += 1;
+    }
+    return hit / width >= 0.25;
+  };
+  const colBright = (x) => {
+    let hit = 0;
+    for (let y = 0; y < height; y += 1) {
+      const idx = y * width + x;
+      if (lumas[idx] >= thresh && sats[idx] < 0.25) hit += 1;
+    }
+    return hit / height >= 0.25;
+  };
+
+  while (minY < height - 1 && !rowBright(minY)) minY += 1;
+  while (maxY > minY && !rowBright(maxY)) maxY -= 1;
+  while (minX < width - 1 && !colBright(minX)) minX += 1;
+  while (maxX > minX && !colBright(maxX)) maxX -= 1;
+
+  const valid = (maxX - minX) >= width * 0.4 && (maxY - minY) >= height * 0.4;
+  return valid ? { minX, maxX, minY, maxY } : { minX: 0, maxX: width - 1, minY: 0, maxY: height - 1 };
+}
+
 function nonMaxSuppress(boxes, maxCount = 8) {
   const sorted = [...boxes].sort((a, b) => b.area - a.area);
   const kept = [];
@@ -256,25 +523,44 @@ export function detectPrintBoxes(rgba, width, height) {
   const radius = Math.max(1, Math.min(2, Math.round(Math.min(width, height) / 140)));
 
   let candidates = [];
+  let activeMask = null;
+  let usedStrategyA = false;
 
   // Strategy A: cream/light magnetic album page containing darker or saturated prints
   if (p80 >= 145) {
-    const fg = new Uint8Array(total);
-    const lumaThresh = p80 - 26;
-    for (let i = 0; i < total; i += 1) {
-      if (lumas[i] < lumaThresh || sats[i] > 0.24) fg[i] = 1;
-    }
-    const clean = morphOpen(fg, width, height, radius);
-    const comps = extractComponents(clean, width, height);
-    for (const c of comps) {
-      const areaFrac = c.pixels / total;
-      const boxArea = c.w * c.h;
-      if (areaFrac < 0.018 || areaFrac > 0.48 || boxArea <= 0) continue;
-      const fill = c.pixels / boxArea;
-      const aspect = Math.max(c.w, c.h) / Math.max(Math.min(c.w, c.h), 1);
-      const touchesEdges = Number(c.x <= 2) + Number(c.y <= 2) + Number(c.x + c.w >= width - 2) + Number(c.y + c.h >= height - 2);
-      if (touchesEdges >= 2 || fill < 0.58 || aspect > 2.6) continue;
-      candidates.push({ x: c.x, y: c.y, w: c.w, h: c.h, area: boxArea });
+    const bounds = detectPageBounds(lumas, sats, width, height, p80);
+    const isolatedBrightCard = (
+      bounds.minX >= Math.floor(width * 0.08)
+      && bounds.maxX <= Math.floor(width * 0.92)
+      && bounds.minY >= Math.floor(height * 0.08)
+      && bounds.maxY <= Math.floor(height * 0.92)
+    );
+    if (!isolatedBrightCard) {
+      usedStrategyA = true;
+      const fg = new Uint8Array(total);
+      const lumaThresh = p80 - 26;
+      for (let y = bounds.minY; y <= bounds.maxY; y += 1) {
+        const row = y * width;
+        for (let x = bounds.minX; x <= bounds.maxX; x += 1) {
+          const i = row + x;
+          if (lumas[i] < lumaThresh || sats[i] > 0.24) fg[i] = 1;
+        }
+      }
+      const clean = morphOpen(fg, width, height, radius);
+      activeMask = clean;
+      const comps = extractComponents(clean, width, height);
+      for (const c of comps) {
+        const areaFrac = c.pixels / total;
+        const boxArea = c.w * c.h;
+        if (areaFrac < 0.018 || areaFrac > 0.65 || boxArea <= 0) continue;
+        const fill = c.pixels / boxArea;
+        const aspect = Math.max(c.w, c.h) / Math.max(Math.min(c.w, c.h), 1);
+        const touchesEdges = Number(c.x <= 2) + Number(c.y <= 2) + Number(c.x + c.w >= width - 2) + Number(c.y + c.h >= height - 2);
+        if (touchesEdges >= 2 || fill < 0.54 || aspect > 3.2) continue;
+        const box = { x: c.x, y: c.y, w: c.w, h: c.h, area: boxArea };
+        if (!hasPhotoDetail(lumas, sats, width, box)) continue;
+        candidates.push(box);
+      }
     }
   }
 
@@ -286,6 +572,7 @@ export function detectPrintBoxes(rgba, width, height) {
       if (lumas[i] > brightThresh) fg[i] = 1;
     }
     const clean = morphOpen(fg, width, height, radius);
+    activeMask = clean;
     const comps = extractComponents(clean, width, height);
     for (const c of comps) {
       const areaFrac = c.pixels / total;
@@ -295,13 +582,28 @@ export function detectPrintBoxes(rgba, width, height) {
       const aspect = Math.max(c.w, c.h) / Math.max(Math.min(c.w, c.h), 1);
       const touchesEdges = Number(c.x <= 2) + Number(c.y <= 2) + Number(c.x + c.w >= width - 2) + Number(c.y + c.h >= height - 2);
       if (touchesEdges > 1 || fill < 0.62 || aspect > 2.4) continue;
-      candidates.push({ x: c.x, y: c.y, w: c.w, h: c.h, area: boxArea });
+      const box = { x: c.x, y: c.y, w: c.w, h: c.h, area: boxArea };
+      if (!hasPhotoDetail(lumas, sats, width, box)) continue;
+      candidates.push(box);
     }
   }
 
   if (!candidates.length) return [];
 
-  const kept = nonMaxSuppress(candidates, 8);
+  // Recursively split touching or overlapping clusters on multi-print pages (Strategy A).
+  const expanded = [];
+  if (usedStrategyA) {
+    for (const box of candidates) {
+      expanded.push(...splitMergedCluster(box, lumas, sats, activeMask, width, height, 0));
+    }
+  } else {
+    expanded.push(...candidates);
+  }
+
+  const kept = nonMaxSuppress(
+    expanded.filter((b) => hasPhotoDetail(lumas, sats, width, b)),
+    8,
+  );
   const bucketHeight = Math.max(1, height * 0.22);
   kept.sort((a, b) => {
     const rowA = Math.floor((a.y + a.h * 0.5) / bucketHeight);
