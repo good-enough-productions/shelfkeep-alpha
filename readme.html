@@ -4,6 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ShelfKeep Public Beta v1.7.0 — Plain-English Guide</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; object-src 'none';" />
+  <meta name="description" content="Turn physical keepsakes—old photo albums, kids' drawings, handwritten recipe cards, and loose prints—into a private digital album you can flip through and save as one offline HTML file, 100% inside your browser." />
+  <link rel="canonical" href="https://good-enough-productions.github.io/shelfkeep-alpha/readme.html" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📖</text></svg>" />
   <style>
     :root {
       --bg: #f3eee6;
@@ -93,12 +98,7 @@
     <h1>ShelfKeep Public Beta v1.7.0</h1>
     <p class="lead">Turn physical keepsakes—old photo albums, kids&rsquo; drawings, handwritten recipe cards, and loose prints—into a private digital album you can flip through and save as one offline HTML file, 100% inside your browser.</p>
     <div class="links">
-      <a class="btn btn-primary" href="./index.html" title="Open the local ShelfKeep Beta app">Open ShelfKeep App</a>
-      <a class="btn btn-sage" href="https://good-enough-productions.github.io/shelfkeep-alpha/" target="_blank" rel="noreferrer" title="Open the live ShelfKeep Beta site on GitHub Pages">Live Public Beta</a>
-      <a class="btn" href="./CHANGELOG.md" title="Read what changed in v1.3.0, v1.2.0, v1.1.0, and v1.0.0">Changelog</a>
-      <a class="btn" href="./docs/AUDIT_AND_FEEDBACK_LOG.md" title="Review the external audits and Antigravity engineering fixes">Audit &amp; Feedback Log</a>
-      <a class="btn" href="https://github.com/good-enough-productions/shelfkeep-alpha" target="_blank" rel="noreferrer" title="View the ShelfKeep Alpha GitHub repository">GitHub Repo</a>
-      <a class="btn" href="https://drive.google.com/drive/folders/1qrCZ9V2w-ioXA1_qux2Wd7udNQWXoVc9" target="_blank" rel="noreferrer" title="Open the ShelfKeep folder inside Google Drive Active Builds">Drive Active Builds</a>
+      <a class="btn btn-primary" href="./index.html" title="Open the local ShelfKeep Beta app">Back to ShelfKeep</a>
     </div>
   </header>
 
@@ -213,15 +213,7 @@
     </table>
   </div>
 
-  <h2>How to Run &amp; Test Locally</h2>
-  <div class="card">
-    <p style="margin-top:0;">No install or build step is required. Open Windows PowerShell in the <code>shelfkeep-alpha</code> folder:</p>
-    <pre>py -m http.server 8810
-Start-Process http://127.0.0.1:8810</pre>
-    <p style="margin-top:14px;margin-bottom:4px;">Run the zero-dependency syntax checks and unit tests:</p>
-    <pre>npm test; npm run check</pre>
-    <p style="margin-top:14px;margin-bottom:0;color:var(--muted);font-size:14px;"><strong>Mobile &amp; large-album tips:</strong> On older phones, 20–40 photos per batch runs fastest. Desktop browsers handle up to 250 photos (2 GB) and 80 video frame samples (3 GB). If an iPhone HEVC <code>.mov</code> fails to decode in Chrome, re-export it as H.264 <code>.mp4</code> or try Safari. Large portable HTML exports embed every photo inside one file, so check file size before emailing.</p>
-  </div>
+
 
   <h2>Keyboard &amp; Touch Shortcuts</h2>
   <div class="card">

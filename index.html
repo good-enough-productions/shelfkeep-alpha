@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <!-- Public alpha gate: remove noindex and allow robots.txt when exiting alpha -->
+  <!-- Public beta gate: remove noindex and allow robots.txt when exiting beta -->
   <meta name="robots" content="noindex,nofollow" />
   <meta
     http-equiv="Content-Security-Policy"
@@ -87,6 +87,7 @@
   <link rel="stylesheet" href="./styles.css?v=1.7.0" />
 </head>
 <body>
+  <a class="skip-link" href="#top">Skip to main content</a>
   <header class="site-header">
     <a class="brand" href="#top" aria-label="ShelfKeep Beta home" title="Back to the top of ShelfKeep">
       <span class="brand-mark" aria-hidden="true">S</span>
@@ -94,7 +95,7 @@
       <span class="alpha-pill">Public beta</span>
     </a>
     <nav class="site-nav" aria-label="Site navigation">
-      <a href="#how-it-works" title="See what is free, what is paid, and how the alpha works">How it works</a>
+      <a href="#how-it-works" title="See what is free, what is paid, and how the beta works">How it works</a>
       <a id="feedback-link" href="https://github.com/good-enough-productions/shelfkeep-alpha/issues" target="_blank" rel="noreferrer" title="Share feedback or report a problem on GitHub">Feedback</a>
     </nav>
   </header>
@@ -114,7 +115,7 @@
           <a class="button button-primary" href="#build" title="Jump to the album builder and start with your own photos or video">Build an album</a>
           <button id="hero-sample-button" class="button button-ghost" type="button" title="Open a 6-keepsake synthetic sample album with zero upload">Try a sample album</button>
         </div>
-        <ul class="trust-list" aria-label="Alpha privacy guarantees">
+        <ul class="trust-list" aria-label="Beta privacy guarantees">
           <li>Runs locally in this tab</li>
           <li>No account or analytics</li>
           <li>Download a shareable HTML album</li>
@@ -311,7 +312,7 @@
           <label class="field">
             <span>Actual album cover (optional for true-twin preview)</span>
             <input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif" />
-            <small>The paid service uses this as a reference. The alpha renders it directly.</small>
+            <small>The paid service uses this as a reference. This browser preview renders it directly.</small>
           </label>
         </div>
 
@@ -420,10 +421,36 @@
       </details>
     </section>
 
+    <section id="faq" class="faq-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">FAQ</p>
+          <h2>Frequently asked questions</h2>
+        </div>
+        <p class="section-copy">
+          Everything you need to know about browser privacy, offline HTML sharing, and free versus paid tiers.
+        </p>
+      </div>
+      <div class="faq-grid">
+        <details class="faq-item">
+          <summary>Are my photos or videos uploaded anywhere?</summary>
+          <p>No. ShelfKeep enforces connect-src 'none' in the browser, blocking outgoing network requests so your photos and videos stay strictly inside your browser tab.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How does sharing the offline HTML album work?</summary>
+          <p>ShelfKeep exports a single self-contained .html file with your photos embedded. Recipients open it in Chrome, Safari, or Edge with no login required, and you can choose Smaller for sharing when emailing or texting.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What is free versus paid true-twin and photo restoration?</summary>
+          <p>The browser album builder, sample preview, frame curation, notes, search, and offline HTML export are free ($0). Optional human-assisted true physical twin matching (est. $49-$149/album) and photo restoration (est. $5-$12/photo) are only quoted if you request them.</p>
+        </details>
+      </div>
+    </section>
+
     <section class="how-section" id="how-it-works">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">What the alpha proves</p>
+          <p class="eyebrow">What the beta proves</p>
           <h2>Digitize first. Add services only when they help.</h2>
         </div>
         <p class="section-copy">
@@ -465,8 +492,8 @@
           <p>Slide to preview border cleanup, glare repair, color recovery, and identity-lock QA (100% synthetic demo - zero real family photos).</p>
         </div>
         <div class="restore-compare" id="restore-compare" style="--split: 50%;">
-          <img class="restore-img restore-after" src="./assets/restoration-after.jpg" alt="Synthetic restored coastal photo without glare or borders" />
-          <img class="restore-img restore-before" src="./assets/restoration-before.jpg" alt="Synthetic raw scanned coastal photo with fade, glare hotspot, fold crease, and borders" />
+          <img class="restore-img restore-after" src="./assets/restoration-after.jpg" width="960" height="640" loading="lazy" decoding="async" alt="Synthetic restored coastal photo without glare or borders" />
+          <img class="restore-img restore-before" src="./assets/restoration-before.jpg" width="960" height="640" loading="lazy" decoding="async" alt="Synthetic raw scanned coastal photo with fade, glare hotspot, fold crease, and borders" />
           <span class="restore-badge restore-badge-before">Before</span>
           <span class="restore-badge restore-badge-after">After</span>
           <input id="restore-slider" class="restore-range" type="range" min="0" max="100" value="50" aria-label="Slide to compare raw scan before and restored photo after" title="Drag to compare the raw scan with the restored photo" />
@@ -548,9 +575,9 @@
     </label>
     <div class="inquiry-actions">
       <button id="copy-inquiry" class="button button-primary" type="button" title="Copy this request message to your clipboard">Copy request message</button>
-      <a id="mailto-inquiry" class="button button-secondary" href="mailto:" title="Open a draft email with this request message">Open email draft</a>
+      <a id="mailto-inquiry" class="button button-secondary" href="mailto:hello@goodenoughproductions.com" title="Open a draft email with this request message">Open email draft</a>
     </div>
-    <p class="inquiry-email-tip">Opening an email draft leaves the <strong>To:</strong> field ready for your beta invite contact address (or reply directly to your invite email).</p>
+    <p class="inquiry-email-tip">Webmail user? Send your copied request directly to <strong>hello@goodenoughproductions.com</strong> (or use the email draft button).</p>
   </dialog>
 
   <dialog id="photo-dialog" class="photo-dialog" aria-label="Photo details and story editor">

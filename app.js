@@ -2173,7 +2173,8 @@ function updateInquiryPreview() {
   const body = lines.join("\n");
   if (elements.inquiryPreview) elements.inquiryPreview.value = body;
   if (elements.mailtoInquiry) {
-    elements.mailtoInquiry.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    // Note: hello@goodenoughproductions.com can be swapped to a final contact alias if needed
+    elements.mailtoInquiry.href = `mailto:hello@goodenoughproductions.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 }
 
@@ -2330,8 +2331,10 @@ function bindEvents() {
   elements.copyInquiry?.addEventListener("click", () => void copyInquiry());
   bindDropzoneKeyboard(elements.photoDropzone, elements.photoFiles);
   bindDropzoneKeyboard(elements.videoDropzone, elements.videoFile);
-  elements.sourceTabs.forEach((button) => {
+  elements.sourceTabs.forEach((button, idx) => {
+    button.setAttribute("tabindex", idx === 0 ? "0" : "-1");
     button.addEventListener("click", () => setSource(button.dataset.source));
+    button.addEventListener("keydown", handleSourceTabKeydown);
   });
   document.getElementById("choose-photos").addEventListener("click", () => elements.photoFiles.click());
   document.getElementById("choose-folder").addEventListener("click", () => elements.folderFiles.click());
