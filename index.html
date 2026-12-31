@@ -35,7 +35,7 @@
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "ShelfKeep Beta",
-    "softwareVersion": "1.5.0",
+    "softwareVersion": "1.6.0",
     "isAccessibleForFree": true,
     "url": "https://good-enough-productions.github.io/shelfkeep-alpha/",
     "applicationCategory": "MultimediaApplication",
@@ -83,7 +83,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=1.5.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.6.0" />
 </head>
 <body>
   <header class="site-header">
@@ -234,8 +234,16 @@
               <button class="button button-secondary" id="choose-video" type="button" title="Pick an MP4, WebM, or browser-readable MOV album video">Choose video</button>
             </div>
           </div>
-          <p class="video-cloud-tip">Video in Google Photos or iCloud? Download the MP4 to your device first &mdash; ShelfKeep never connects to cloud accounts.</p>
+          <p class="video-cloud-tip">Video in Google Photos or iCloud? Download the MP4 to your device first &mdash; ShelfKeep never connects to cloud accounts. For fridge art or recipe cards, pause 1&ndash;2s over each piece (or lay them flat on a darker table with small gaps).</p>
           <p id="video-preflight" class="video-preflight" role="status" aria-live="polite" hidden></p>
+          <label class="field video-content-field" for="video-content-type">
+            <span>What&rsquo;s in this video?</span>
+            <select id="video-content-type" title="Tell ShelfKeep whether this video flips through photo album pages or pans over loose fridge art and recipe cards on a table">
+              <option value="auto">Auto-detect (album pages or loose fridge art)</option>
+              <option value="album">Photo album pages (photos on cream/dark pages)</option>
+              <option value="loose">Fridge art, kids&rsquo; drawings &amp; recipe cards on a table</option>
+            </select>
+          </label>
           <label id="video-autocrop-wrap" class="video-crop-option" title="Automatically detect and crop individual photos off each album page so they mount cleanly into your chosen template album">
             <input id="video-autocrop" type="checkbox" checked />
             <span>Auto-crop individual photos from album pages for template view (uncheck to keep full raw pages)</span>
@@ -439,7 +447,7 @@
   </main>
 
   <footer class="site-footer">
-    <span>ShelfKeep Public Beta v1.5.0 - Built by Good Enough Productions</span>
+    <span>ShelfKeep Public Beta v1.6.0 - Built by Good Enough Productions</span>
     <span>Browser-enforced connect-src 'none' CSP - your photos never leave this tab.</span>
     <nav class="footer-links" aria-label="Footer links">
       <a href="./readme.html" title="Read the plain-English guide to ShelfKeep">Plain-English Guide</a>
@@ -543,6 +551,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./app.js?v=1.5.0"></script>
+  <script type="module" src="./app.js?v=1.6.0"></script>
 </body>
 </html>

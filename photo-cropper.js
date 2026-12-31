@@ -39,6 +39,7 @@ export function sampleCoverTheme(rgba, width, height) {
     coverDarkHex: "#3e4e44",
     accentHex: "#e6c880",
     material: "cloth",
+    isLikelyCover: false,
   };
   if (!rgba || !width || !height || rgba.length < width * height * 4) return fallback;
 
@@ -69,18 +70,31 @@ export function sampleCoverTheme(rgba, width, height) {
   let sumR = 0;
   let sumG = 0;
   let sumB = 0;
+  let sumLuma = 0;
+  let sumLumaSq = 0;
   const count = hi - lo;
   for (let i = lo; i < hi; i += 1) {
     sumR += samples[i].r;
     sumG += samples[i].g;
     sumB += samples[i].b;
+    sumLuma += samples[i].luma;
+    sumLumaSq += samples[i].luma * samples[i].luma;
   }
   const r = sumR / count;
   const g = sumG / count;
   const b = sumB / count;
   const luma = pixelLuma(r, g, b);
+  const meanLuma = sumLuma / count;
+  const stdLuma = Math.sqrt(Math.max(0, sumLumaSq / count - meanLuma * meanLuma));
   const sat = pixelSaturation(r, g, b);
   const hue = rgbToHue(r, g, b);
+
+  const isLikelyCover = (
+    stdLuma <= 34
+    && luma >= 28
+    && luma <= 185
+    && (sat >= 0.14 || luma <= 95)
+  );
 
   let material = "linen";
   if (sat >= 0.12 && (hue <= 48 || hue >= 305)) {
@@ -102,7 +116,7 @@ export function sampleCoverTheme(rgba, width, height) {
     accentHex = "#f0dfb6";
   }
 
-  return { coverHex, coverDarkHex, accentHex, material };
+  return { coverHex, coverDarkHex, accentHex, material, isLikelyCover };
 }
 
 export function isBlankAlbumPage(rgba, width, height) {
@@ -474,7 +488,123 @@ function nonMaxSuppress(boxes, maxCount = 8) {
   return kept;
 }
 
-export function detectPrintBoxes(rgba, width, height) {
+function morphClose(mask, width, height, radius = 2) {
+  return erodeSquare(dilateSquare(mask, width, height, radius), width, height, radius);
+}
+
+function isTabletopSheetScene(lumas, sats, width, height) {
+  const total = width * height;
+  if (!total) return false;
+  let bgCount = 0;
+  let paperCount = 0;
+  let borderCount = 0;
+  let borderBgCount = 0;
+  const bx = Math.max(1, Math.floor(width * 0.08));
+  const by = Math.max(1, Math.floor(height * 0.08));
+
+  for (let y = 0; y < height; y += 1) {
+    const isRowBorder = y < by || y >= height - by;
+    const row = y * width;
+    for (let x = 0; x < width; x += 1) {
+      const i = row + x;
+      const l = lumas[i];
+      const s = sats[i];
+      const isWarmOrDark = l < 168 || s > 0.22;
+      const isBrightPaper = l >= 165 && s <= 0.18;
+      if (isWarmOrDark) bgCount += 1;
+      if (isBrightPaper) paperCount += 1;
+      if (isRowBorder || x < bx || x >= width - bx) {
+        borderCount += 1;
+        if (isWarmOrDark) borderBgCount += 1;
+      }
+    }
+  }
+  const bgFrac = bgCount / total;
+  const paperFrac = paperCount / total;
+  const borderBgFrac = borderCount ? borderBgCount / borderCount : 0;
+  return bgFrac >= 0.22 && paperFrac >= 0.1 && paperFrac <= 0.84 && borderBgFrac >= 0.45;
+}
+
+function detectLooseSheets(lumas, sats, width, height, p85, radius) {
+  const total = width * height;
+  const paperThresh = Math.max(152, p85 - 32);
+  const paper = new Uint8Array(total);
+  for (let i = 0; i < total; i += 1) {
+    if (lumas[i] >= paperThresh && sats[i] <= 0.2) paper[i] = 1;
+  }
+  // Close FIRST so dark marker/crayon outlines inside white drawings stay merged into ONE solid sheet!
+  const closed = morphClose(paper, width, height, Math.max(2, radius));
+  const clean = morphOpen(closed, width, height, 1);
+  const comps = extractComponents(clean, width, height);
+
+  const interior = [];
+  const edgeClipped = [];
+  for (const c of comps) {
+    const areaFrac = c.pixels / total;
+    const boxArea = c.w * c.h;
+    if (areaFrac < 0.025 || areaFrac > 0.85 || boxArea <= 0) continue;
+    const fill = c.pixels / boxArea;
+    const aspect = Math.max(c.w, c.h) / Math.max(Math.min(c.w, c.h), 1);
+    if (fill < 0.52 || aspect > 2.4) continue;
+    const touchesEdges = Number(c.x <= 2) + Number(c.y <= 2) + Number(c.x + c.w >= width - 2) + Number(c.y + c.h >= height - 2);
+    const box = { x: c.x, y: c.y, w: c.w, h: c.h, area: boxArea };
+    if (touchesEdges === 0) {
+      interior.push(box);
+    } else if (touchesEdges <= 1 || (touchesEdges === 2 && areaFrac >= 0.35)) {
+      edgeClipped.push(box);
+    }
+  }
+
+  // Prefer intact interior drawings when panning across a table so half-clipped edge sheets are ignored.
+  return interior.length ? interior : edgeClipped;
+}
+
+function formatNormalizedBoxes(boxes, width, height, trimFrac = 0.012) {
+  const bucketHeight = Math.max(1, height * 0.22);
+  boxes.sort((a, b) => {
+    const rowA = Math.floor((a.y + a.h * 0.5) / bucketHeight);
+    const rowB = Math.floor((b.y + b.h * 0.5) / bucketHeight);
+    if (rowA !== rowB) return rowA - rowB;
+    return a.x - b.x;
+  });
+  return boxes.map((b) => {
+    const padX = b.w * trimFrac;
+    const padY = b.h * trimFrac;
+    const nx = Math.max(0, (b.x + padX) / width);
+    const ny = Math.max(0, (b.y + padY) / height);
+    const nw = Math.min(1 - nx, Math.max(0.01, (b.w - padX * 2) / width));
+    const nh = Math.min(1 - ny, Math.max(0.01, (b.h - padY * 2) / height));
+    return {
+      x: Number(nx.toFixed(4)),
+      y: Number(ny.toFixed(4)),
+      w: Number(nw.toFixed(4)),
+      h: Number(nh.toFixed(4)),
+    };
+  });
+}
+
+function sheetInteriorWhiteFrac(lumas, sats, width, box, paperThresh) {
+  const padX = Math.floor(box.w * 0.12);
+  const padY = Math.floor(box.h * 0.12);
+  const x0 = box.x + padX;
+  const x1 = Math.max(x0 + 1, box.x + box.w - padX);
+  const y0 = box.y + padY;
+  const y1 = Math.max(y0 + 1, box.y + box.h - padY);
+  let count = 0;
+  let whiteCount = 0;
+  for (let y = y0; y < y1; y += 1) {
+    const row = y * width;
+    for (let x = x0; x < x1; x += 1) {
+      const idx = row + x;
+      count += 1;
+      if (lumas[idx] >= paperThresh && sats[idx] <= 0.2) whiteCount += 1;
+    }
+  }
+  return count ? whiteCount / count : 0;
+}
+
+export function detectPrintBoxes(rgba, width, height, options = {}) {
+  const contentType = options?.contentType || "auto";
   if (!rgba || !width || !height || rgba.length < width * height * 4) return [];
   const total = width * height;
   const x0 = Math.floor(width * 0.08);
@@ -522,12 +652,29 @@ export function detectPrintBoxes(rgba, width, height) {
   const p85 = percentile(0.85);
   const radius = Math.max(1, Math.min(2, Math.round(Math.min(width, height) / 140)));
 
+  // Strategy L: bright white/ivory loose sheets (kids' fridge art, recipe cards) on a darker/warm table.
+  // Never run splitMergedCluster() on loose drawings so marker outlines never slice a drawing in half.
+  const shouldTryLoose = contentType === "loose"
+    || (contentType === "auto" && isTabletopSheetScene(lumas, sats, width, height));
+  if (shouldTryLoose) {
+    const sheets = detectLooseSheets(lumas, sats, width, height, p85, radius);
+    const paperThresh = Math.max(152, p85 - 32);
+    const clearlyLooseSheets = (
+      contentType === "loose"
+      || sheets.length >= 2
+      || (sheets.length === 1 && sheetInteriorWhiteFrac(lumas, sats, width, sheets[0], paperThresh) >= 0.72)
+    );
+    if (sheets.length && clearlyLooseSheets) {
+      return formatNormalizedBoxes(nonMaxSuppress(sheets, 8), width, height, 0.005);
+    }
+  }
+
   let candidates = [];
   let activeMask = null;
   let usedStrategyA = false;
 
   // Strategy A: cream/light magnetic album page containing darker or saturated prints
-  if (p80 >= 145) {
+  if (contentType !== "loose" && p80 >= 145) {
     const bounds = detectPageBounds(lumas, sats, width, height, p80);
     const isolatedBrightCard = (
       bounds.minX >= Math.floor(width * 0.08)
@@ -604,28 +751,7 @@ export function detectPrintBoxes(rgba, width, height) {
     expanded.filter((b) => hasPhotoDetail(lumas, sats, width, b)),
     8,
   );
-  const bucketHeight = Math.max(1, height * 0.22);
-  kept.sort((a, b) => {
-    const rowA = Math.floor((a.y + a.h * 0.5) / bucketHeight);
-    const rowB = Math.floor((b.y + b.h * 0.5) / bucketHeight);
-    if (rowA !== rowB) return rowA - rowB;
-    return a.x - b.x;
-  });
-
-  return kept.map((b) => {
-    const padX = b.w * 0.012;
-    const padY = b.h * 0.012;
-    const nx = Math.max(0, (b.x + padX) / width);
-    const ny = Math.max(0, (b.y + padY) / height);
-    const nw = Math.min(1 - nx, Math.max(0.01, (b.w - padX * 2) / width));
-    const nh = Math.min(1 - ny, Math.max(0.01, (b.h - padY * 2) / height));
-    return {
-      x: Number(nx.toFixed(4)),
-      y: Number(ny.toFixed(4)),
-      w: Number(nw.toFixed(4)),
-      h: Number(nh.toFixed(4)),
-    };
-  });
+  return formatNormalizedBoxes(kept, width, height, 0.012);
 }
 
 export function cropNormalizedBox(width, height, box, minPixels = 140) {

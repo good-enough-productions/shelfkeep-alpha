@@ -2625,9 +2625,9 @@ progress {
 .video-cloud-tip,
 .video-preflight {
   margin: 12px 0 0;
-  padding: 8px 12px;
+  padding: 10px 14px;
   border: 1px solid #c9d6cd;
-  border-radius: 999px;
+  border-radius: 10px;
   color: var(--sage-dark);
   background: #eef4ef;
   font-size: 12.5px;
@@ -2730,15 +2730,16 @@ progress {
 
 .curation-meta .blur-pill {
   width: fit-content;
+  color: #2b1e04;
 }
 
 .curation-card img {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 6px;
-  background: #15120f;
+  background: #1e1a16;
 }
 
 .curation-card strong,
@@ -2833,6 +2834,10 @@ progress {
   margin: 0;
   padding: 0 14px 12px;
   color: #5d523f;
+}
+
+.video-content-field {
+  margin-top: 12px;
 }
 
 .video-crop-option {
@@ -3166,6 +3171,7 @@ progress {
   #workspace-cover-style,
   #workspace-layout,
   #copy-share-note,
+  #video-content-type,
   .title-edit-button,
   .video-crop-option {
     min-height: 44px;

@@ -138,6 +138,17 @@ Real-user feedback highlighted that video uploads still felt like *"looking at p
 
 ---
 
+## 3F. Fridge Art Tabletop Pan Troubleshooting (v1.5.0 → v1.6.0)
+
+| Root Cause | v1.6.0 Fix Implemented | Files Changed | Status |
+| :--- | :--- | :--- | :--- |
+| Inverted polarity: bright white drawings on warm oak table treated paper as background & split drawings along marker lines | Added `isTabletopSheetScene()`, `morphClose()` before opening, and `detectLooseSheets()` (never calls `splitMergedCluster()`), plus `#video-content-type` selector (`auto` / `album` / `loose`). | `photo-cropper.js`, `index.html`, `app.js`, `tests/photo-cropper.test.js` | Shipped in v1.6.0 |
+| Tabletop pan duplicated drawings & captured partial edge-clipped sheets | Prioritized intact interior sheets over edge-clipped sheets and added cross-frame 24×16 signature crop deduplication (`meanFrameDifference < 0.085`). | `photo-cropper.js`, `app.js` | Shipped in v1.6.0 |
+| No physical book cover at `t = 0` caused washed-out grey `Matched hardcover` | Added `isLikelyCover` guard on `sampleCoverTheme()` so non-cover openings default cleanly to the chosen Classic cover. | `photo-cropper.js`, `app.js`, `tests/photo-cropper.test.js` | Shipped in v1.6.0 |
+| Unreadable `Check blur` badge, cropped curation thumbnails & mismatched index `Page N` labels | Fixed `.curation-meta .blur-pill { color: #2b1e04; }`, `.curation-card img { object-fit: contain; }`, and switched auto-cropped `pageLabel` to `Captured at Ts`. | `styles.css`, `app.js` | Shipped in v1.6.0 |
+
+---
+
 ## 4. Pre-Launch SEO Flip Checklist
 
 When exiting the invite-only alpha and preparing for public launch, execute the following exact 2-line switch:

@@ -25,7 +25,7 @@ import { buildPortableAlbumDocument } from "./portable-export.js";
 import { cropNormalizedBox, detectPrintBoxes, isBlankAlbumPage, sampleCoverTheme } from "./photo-cropper.js";
 import { createSampleAlbumBlobs } from "./sample-album.js";
 
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "1.6.0";
 const DB_NAME = "shelfkeep-public-alpha";
 const DB_STORE = "albums";
 const MAX_VIDEO_BYTES = 1.5 * 1024 ** 3;
@@ -146,6 +146,7 @@ const elements = {
   workspaceLayout: document.getElementById("workspace-layout"),
   photoPreflight: document.getElementById("photo-preflight"),
   videoPreflight: document.getElementById("video-preflight"),
+  videoContentType: document.getElementById("video-content-type"),
   videoAutocrop: document.getElementById("video-autocrop"),
   videoAutocropWrap: document.getElementById("video-autocrop-wrap"),
   frameCuration: document.getElementById("frame-curation"),
@@ -512,7 +513,7 @@ async function cropCanvasRegion(sourceCanvas, box, quality = 0.89) {
   }
 }
 
-async function extractVideoAlbum(file, { autoCrop = false } = {}) {
+async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" } = {}) {
   const objectUrl = URL.createObjectURL(file);
   const video = document.createElement("video");
   video.preload = "auto";
@@ -666,9 +667,12 @@ async function extractVideoAlbum(file, { autoCrop = false } = {}) {
 
     if (autoCrop && analysisCanvas) {
       const croppedItems = [];
+      const acceptedCropSignatures = [];
       let pagesProcessed = 0;
       const aCtx = analysisCanvas.getContext("2d", { willReadFrequently: true });
       const workCanvas = document.createElement("canvas");
+      const cropSigCanvas = document.createElement("canvas");
+      const cropCheckCanvas = document.createElement("canvas");
       try {
         for (let pIdx = 0; pIdx < pages.length && croppedItems.length < MAX_IMAGES; pIdx += 1) {
           await yieldToMain();
@@ -693,19 +697,31 @@ async function extractVideoAlbum(file, { autoCrop = false } = {}) {
             continue;
           }
           pagesProcessed += 1;
-          const detected = detectPrintBoxes(imageData.data, analysisCanvas.width, analysisCanvas.height);
+          const detected = detectPrintBoxes(imageData.data, analysisCanvas.width, analysisCanvas.height, { contentType });
           const cropBoxes = detected.length
             ? detected.map((box) => cropNormalizedBox(fw, fh, box, 140)).filter(Boolean)
             : [];
+          const timeLabel = `Captured at ${Number(page.timestamp || 0).toFixed(1)}s`;
 
           if (cropBoxes.length) {
             for (let cIdx = 0; cIdx < cropBoxes.length && croppedItems.length < MAX_IMAGES; cIdx += 1) {
-              const region = await cropCanvasRegion(workCanvas, cropBoxes[cIdx], 0.89);
+              const cb = cropBoxes[cIdx];
+              cropCheckCanvas.width = Math.max(2, cb.sw);
+              cropCheckCanvas.height = Math.max(2, cb.sh);
+              cropCheckCanvas.getContext("2d", { alpha: false }).drawImage(
+                workCanvas, cb.sx, cb.sy, cb.sw, cb.sh, 0, 0, cropCheckCanvas.width, cropCheckCanvas.height,
+              );
+              const sig = captureSignature(cropCheckCanvas, cropSigCanvas);
+              if (croppedItems.length > 0 && acceptedCropSignatures.some((prev) => meanFrameDifference(prev, sig) < 0.085)) {
+                continue;
+              }
+              acceptedCropSignatures.push(sig);
+              const region = await cropCanvasRegion(workCanvas, cb, 0.89);
               croppedItems.push({
                 id: createId("crop"),
                 title: `Album photo ${croppedItems.length + 1}`,
                 caption: "",
-                pageLabel: `Page ${pIdx + 1}`,
+                pageLabel: timeLabel,
                 sourceName: `${page.sourceName} (crop ${cIdx + 1})`,
                 timestamp: page.timestamp,
                 motion: page.motion,
@@ -722,7 +738,7 @@ async function extractVideoAlbum(file, { autoCrop = false } = {}) {
                 id: createId("crop"),
                 title: `Album photo ${croppedItems.length + 1}`,
                 caption: "",
-                pageLabel: `Page ${pIdx + 1}`,
+                pageLabel: timeLabel,
                 sourceName: page.sourceName,
                 timestamp: page.timestamp,
                 motion: page.motion,
@@ -740,6 +756,8 @@ async function extractVideoAlbum(file, { autoCrop = false } = {}) {
         }
       } finally {
         releaseCanvas(workCanvas);
+        releaseCanvas(cropSigCanvas);
+        releaseCanvas(cropCheckCanvas);
       }
 
       if (croppedItems.length) {
@@ -1010,7 +1028,8 @@ async function buildAlbum() {
 
     if (state.source === "video") {
       const autoCrop = tier === "replica" && Boolean(elements.videoAutocrop?.checked ?? true);
-      const result = await extractVideoAlbum(state.selection.video, { autoCrop });
+      const contentType = elements.videoContentType?.value || "auto";
+      const result = await extractVideoAlbum(state.selection.video, { autoCrop, contentType });
       items = result.items;
       cover = result.cover;
       videoStats = result;
@@ -1049,9 +1068,11 @@ async function buildAlbum() {
       sourceType,
       templateId: chooseTemplate(elements.template.value),
       coverTheme: videoStats?.coverTheme || null,
-      coverStyle: (sourceType === "video" && tier === "replica" && !explicitCover && videoStats?.coverTheme)
+      coverStyle: (sourceType === "video" && tier === "replica" && !explicitCover && videoStats?.coverTheme?.isLikelyCover)
         ? "matched"
-        : (cover ? "photo" : "template"),
+        : (sourceType === "video" && !explicitCover)
+          ? "template"
+          : (cover ? "photo" : "template"),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       cover,
@@ -1277,13 +1298,15 @@ function renderStage() {
 }
 
 function renderIndex() {
-  const items = state.album?.items || [];
+  const album = state.album;
+  const items = album?.items || [];
+  const isMounted = album?.layout === "mounted";
   elements.indexList.innerHTML = items.map((item, index) => `
     <button type="button" class="index-item" title="Open ${escapeHtml(item.title)} in the photo viewer" data-index-item="${escapeHtml(item.id)}">
       <img src="${escapeHtml(item.url)}" alt="" loading="lazy" />
       <span class="index-copy">
         <strong>#${String(index + 1).padStart(2, "0")} - ${escapeHtml(item.title)}</strong>
-        <span>${escapeHtml(item.caption || item.pageLabel || item.sourceName || "")}</span>
+        <span>${escapeHtml(item.caption || (isMounted ? (item.sourceName || item.pageLabel) : (item.pageLabel || item.sourceName)) || "")}</span>
       </span>
     </button>
   `).join("");

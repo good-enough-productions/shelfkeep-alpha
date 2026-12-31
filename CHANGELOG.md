@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 > **Shared Context for GitHub Copilot & Contributors:** See [`docs/AUDIT_AND_FEEDBACK_LOG.md`](./docs/AUDIT_AND_FEEDBACK_LOG.md) for the complete 7.6/10 external website audit plus Antigravity's 7 additional engineering findings, [`docs/PROJECT_DOSSIER.md`](./docs/PROJECT_DOSSIER.md) for full product/market context, and [`readme.html`](./readme.html) for the plain-English user guide.
 
+## [1.6.0] - 2026-12-31
+
+Adds **Fridge Art & Loose Keepsakes** support, fixing the inverted contrast polarity discovered when testing a tabletop pan video of kids' drawings on wood grain, plus cross-frame crop deduplication, smart cover fallback, and 3 UI fixes.
+
+### Added
+- **Bright-Paper-on-Tabletop Sheet Detector (`photo-cropper.js`):** Added `isTabletopSheetScene()`, `morphClose()`, and `detectLooseSheets()` so white/ivory drawings and recipe cards on warm/dark wood tables are segmented as whole sheets (closing dark marker/crayon outlines first so drawings like a black-outlined bell never split in half!), while automatically ignoring partial edge-clipped sheets during tabletop pans when intact interior sheets exist.
+- **"What's in this video?" Capture Selector (`#video-content-type`):** Choose **Auto-detect (album pages or loose fridge art)**, **Photo album pages**, or **Fridge art, kids' drawings & recipe cards on a table**, paired with a concise pause-over-each-piece filming tip.
+- **Cross-Frame Crop Deduplication (`app.js`):** Compares lightweight 24×16 grayscale signatures across auto-cropped items using `meanFrameDifference()` (`< 0.085`) so panning across the same drawing twice never duplicates it.
+- **Smart `Matched hardcover` Guard (`sampleCoverTheme().isLikelyCover`):** Only auto-selects `Matched hardcover` when the opening frame looks like an actual solid/textured book cover (low luminance variance + rich color or dark leather); otherwise defaults cleanly to your chosen **Classic cover** (`Garden cloth` / `Heritage leather` / `Midnight linen`) instead of a washed-out grey cover.
+
+### Fixed
+- **Unreadable `Check blur` Pill (`styles.css`):** Fixed `.curation-meta span` overriding `.blur-pill`'s dark ink (`color: #2b1e04`).
+- **Uncropped Curation Thumbnails (`styles.css`):** Switched `.curation-card img` to `object-fit: contain` so kids' names in drawing corners (e.g., `"Maezie"`) are never sliced off.
+- **Confusing Index `Page N` Labels (`app.js`):** Auto-cropped video items now label `pageLabel` as `Captured at Ts`, and mounted-mode index cards prefer `sourceName` / timestamp over raw video frame indices.
+
 ## [1.5.0] - 2026-12-31
 
 Upgrades **ShelfKeep Public Beta** with smart color-matched hardcovers, inline album renaming, in-viewer **Crop / Split**, **Retake / Replace**, **Delete photo**, smarter overlapping-photo splitting in `photo-cropper.js`, and quick visual polish wins from the browser UX review.

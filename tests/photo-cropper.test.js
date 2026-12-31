@@ -60,7 +60,41 @@ test("sampleCoverTheme reads rose-pink cover center and ignores outer dark oak w
   const b = parseInt(theme.coverHex.slice(5, 7), 16);
   assert.ok(r > g && r > b, `Expected rose-mauve hex, got ${theme.coverHex}`);
   assert.equal(theme.material, "leather");
+  assert.equal(theme.isLikelyCover, true);
   assert.ok(theme.coverDarkHex.startsWith("#") && theme.accentHex.startsWith("#"));
+});
+
+test("sampleCoverTheme marks cluttered tabletop and flat grey frames as not a cover", () => {
+  const w = 200;
+  const h = 200;
+  const tabletop = makeCanvasBuffer(w, h, 118, 82, 48); // oak wood
+  fillRect(tabletop, w, h, 64, 64, 72, 72, 245, 244, 240); // bright white drawing centered
+  assert.equal(sampleCoverTheme(tabletop, w, h).isLikelyCover, false);
+
+  const flatGrey = makeCanvasBuffer(w, h, 152, 150, 146);
+  assert.equal(sampleCoverTheme(flatGrey, w, h).isLikelyCover, false);
+});
+
+test("detectPrintBoxes extracts intact fridge-art sheets on wood and ignores edge-clipped sheets", () => {
+  const w = 320;
+  const h = 200;
+  const buf = makeCanvasBuffer(w, h, 132, 92, 54); // warm oak tabletop
+  // Intact white drawing #1 (left) with thick black bell outline running across middle
+  fillRect(buf, w, h, 24, 34, 92, 132, 244, 242, 236);
+  fillRect(buf, w, h, 38, 70, 64, 3, 25, 25, 25); // horizontal black marker line
+  fillRect(buf, w, h, 50, 110, 40, 3, 25, 25, 25); // word "bell" stroke
+  // Intact white drawing #2 (middle-right)
+  fillRect(buf, w, h, 148, 30, 96, 138, 242, 240, 234);
+  fillRect(buf, w, h, 168, 60, 56, 3, 30, 30, 30);
+  // Partial cut-off drawing touching right edge of the pan
+  fillRect(buf, w, h, 280, 36, 40, 128, 244, 242, 236);
+
+  const autoBoxes = detectPrintBoxes(buf, w, h, { contentType: "auto" });
+  const looseBoxes = detectPrintBoxes(buf, w, h, { contentType: "loose" });
+  assert.equal(autoBoxes.length, 2, `Auto mode expected 2 intact drawings, got ${JSON.stringify(autoBoxes)}`);
+  assert.equal(looseBoxes.length, 2, `Loose mode expected 2 intact drawings, got ${JSON.stringify(looseBoxes)}`);
+  assert.ok(autoBoxes[0].x < autoBoxes[1].x);
+  assert.ok(autoBoxes[0].h > 0.55, `Bell drawing must stay whole, got h=${autoBoxes[0].h}`);
 });
 
 test("detectPrintBoxes finds 4 prints in reading order on a cream album page", () => {
