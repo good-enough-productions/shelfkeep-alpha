@@ -68,7 +68,7 @@ test("video times cover the readable portion without exceeding the alpha limit",
   assert.equal(short[0], 0.05);
 
   const long = sampleFrameTimes(300);
-  assert.equal(long.length, 40);
+  assert.equal(long.length, 80);
   assert.ok(long[0] >= 0);
   assert.ok(long.at(-1) < 300);
   assert.ok(long.every((time, index) => index === 0 || time > long[index - 1]));
@@ -164,8 +164,8 @@ test("mapPositionAcrossModes preserves the reader's place across view modes", ()
 test("formatVideoPreflight summarizes length, samples, and mobile warnings", () => {
   const ok = formatVideoPreflight(175, 50 * 1024 * 1024);
   assert.equal(ok.durationLabel, "2:55");
-  assert.equal(ok.sampleCount, 40);
-  assert.ok(ok.spacingSeconds >= 4.0 && ok.spacingSeconds <= 4.6);
+  assert.equal(ok.sampleCount, 59);
+  assert.ok(ok.spacingSeconds >= 2.8 && ok.spacingSeconds <= 3.2);
   assert.equal(ok.warning, "");
 
   assert.ok(formatVideoPreflight(360, 450 * 1024 * 1024).warning.length > 0);

@@ -28,8 +28,8 @@ import { createSampleAlbumBlobs } from "./sample-album.js";
 const APP_VERSION = "1.7.0";
 const DB_NAME = "shelfkeep-public-alpha";
 const DB_STORE = "albums";
-const MAX_VIDEO_BYTES = 1.5 * 1024 ** 3;
-const MAX_IMAGE_BATCH_BYTES = 1024 ** 3;
+const MAX_VIDEO_BYTES = 3 * 1024 ** 3;
+const MAX_IMAGE_BATCH_BYTES = 2 * 1024 ** 3;
 const LARGE_EXPORT_BYTES = 120 * 1024 ** 2;
 const EXPORT_NOTE_BYTES = 15 * 1024 ** 2;
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "avif"]);
@@ -281,7 +281,7 @@ function updatePhotoSelection(files) {
     state.selection.photos = [];
     clearPhotoPreflight();
     elements.photoSelectionCopy.textContent = "This folder is too large for the browser-only beta.";
-    showFormError(`The selected images total ${formatBytes(bytes)}. Keep one batch below 1 GB for this beta.`);
+    showFormError(`The selected images total ${formatBytes(bytes)}. Keep one batch below 2 GB for this beta.`);
     return;
   }
   state.selection.photos = accepted;
@@ -294,7 +294,7 @@ function updatePhotoSelection(files) {
   elements.photoSelectionCopy.textContent = `${accepted.length} image${accepted.length === 1 ? "" : "s"} selected${sourceName ? ` from ${sourceName}` : ""} - ${formatBytes(bytes)}.`;
   if (elements.photoPreflight) {
     if (accepted.length > 40 || bytes > 150 * 1024 * 1024) {
-      elements.photoPreflight.textContent = `Large batch (${accepted.length} photos, ${formatBytes(bytes)}): older phones run smoothest at 20–40 photos per batch. ShelfKeep will automatically downscale images to protect browser memory.`;
+      elements.photoPreflight.textContent = `Large batch (${accepted.length} photos, ${formatBytes(bytes)}): older phones run smoothest at 20–40 photos per batch (desktop handles up to ${MAX_IMAGES}). ShelfKeep will automatically downscale images to protect browser memory.`;
       elements.photoPreflight.classList.add("is-warning");
       elements.photoPreflight.hidden = false;
     } else {
@@ -359,7 +359,7 @@ function updateVideoSelection(files) {
   if (file.size > MAX_VIDEO_BYTES) {
     state.selection.video = null;
     updateVideoPreflight(null);
-    showFormError(`That video is ${formatBytes(file.size)}. The alpha limit is 1.5 GB.`);
+    showFormError(`That video is ${formatBytes(file.size)}. The alpha limit is 3 GB.`);
     return;
   }
   state.selection.video = file;
@@ -2378,6 +2378,26 @@ function bindEvents() {
   elements.fullscreen.addEventListener("click", () => void toggleFullscreen());
   document.addEventListener("fullscreenchange", updateFullscreenLabel);
   elements.downloadAlbum.addEventListener("click", () => void exportPortableAlbum());
+  const useCaseCards = Array.from(document.querySelectorAll(".use-case-card"));
+  for (const card of useCaseCards) {
+    card.addEventListener("click", () => {
+      for (const other of useCaseCards) {
+        const active = other === card;
+        other.classList.toggle("is-selected", active);
+        other.setAttribute("aria-pressed", String(active));
+      }
+      const placeholder = card.dataset.placeholderTitle;
+      if (placeholder && elements.title) elements.title.placeholder = placeholder;
+      const suggestedVideoType = card.dataset.videoType;
+      if (suggestedVideoType && elements.videoContentType) {
+        elements.videoContentType.value = suggestedVideoType;
+        elements.videoContentType.dispatchEvent(new Event("change"));
+      }
+      const useCaseLabel = card.dataset.useCaseLabel || "album";
+      showToast(`Set up for ${useCaseLabel}. Pick your photos, folder, or video below.`);
+      elements.title?.focus({ preventScroll: false });
+    });
+  }
   elements.clearAlbum.addEventListener("click", () => void resetAlbum());
   elements.dialogPrevious.addEventListener("click", () => void movePhotoDialog(-1));
   elements.dialogNext.addEventListener("click", () => void movePhotoDialog(1));

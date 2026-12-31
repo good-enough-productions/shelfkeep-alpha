@@ -121,8 +121,13 @@
       <tbody>
         <tr>
           <td>Local photo, folder &amp; video builder</td>
-          <td>Normalize up to 100 images, sort folders naturally, or sample up to 40 stable frames from an MP4, WebM, or browser-readable MOV video.</td>
-          <td><span class="pill live">Live in v1.2.0</span></td>
+          <td>Normalize up to 250 images (2 GB batch), sort folders naturally, or sample up to 80 stable frames from an MP4, WebM, or browser-readable MOV video (up to 3 GB).</td>
+          <td><span class="pill live">Live in v1.7.0</span></td>
+        </tr>
+        <tr>
+          <td>3 suggested use-case presets</td>
+          <td>Click <strong>Photo albums</strong>, <strong>Kid art</strong>, or <strong>Recipe cards</strong> above the builder to pre-fill an album title placeholder and pick the matching video detector mode (plus postcards, ticket stubs, or journals).</td>
+          <td><span class="pill live">Live in v1.7.0</span></td>
         </tr>
         <tr>
           <td>1-click synthetic sample mode</td>
@@ -215,7 +220,7 @@
 Start-Process http://127.0.0.1:8810</pre>
     <p style="margin-top:14px;margin-bottom:4px;">Run the zero-dependency syntax checks and unit tests:</p>
     <pre>npm test; npm run check</pre>
-    <p style="margin-top:14px;margin-bottom:0;color:var(--muted);font-size:14px;"><strong>Mobile &amp; large-album tips:</strong> On older phones, 20–40 photos per batch runs fastest. If an iPhone HEVC <code>.mov</code> fails to decode in Chrome, re-export it as H.264 <code>.mp4</code> or try Safari. Large portable HTML exports embed every photo inside one file, so check file size before emailing.</p>
+    <p style="margin-top:14px;margin-bottom:0;color:var(--muted);font-size:14px;"><strong>Mobile &amp; large-album tips:</strong> On older phones, 20–40 photos per batch runs fastest. Desktop browsers handle up to 250 photos (2 GB) and 80 video frame samples (3 GB). If an iPhone HEVC <code>.mov</code> fails to decode in Chrome, re-export it as H.264 <code>.mp4</code> or try Safari. Large portable HTML exports embed every photo inside one file, so check file size before emailing.</p>
   </div>
 
   <h2>Keyboard &amp; Touch Shortcuts</h2>

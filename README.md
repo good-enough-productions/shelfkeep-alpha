@@ -32,7 +32,15 @@ What works in v1.7.0 (see `CHANGELOG.md`):
 - Export a standalone HTML album with images embedded.
 - Use the album with no analytics, sign-in, API key, payment form, or third-party assets.
 
-The alpha is intentionally limited to 100 images, 40 video sample candidates, and one remembered album. The site blocks files it cannot decode rather than reporting a false success.
+The free version supports up to **250 images** (2 GB batch), **80 video sample candidates** (3 GB video), and one remembered album. The site blocks files it cannot decode rather than reporting a false success.
+
+## Suggested use cases
+
+ShelfKeep works best for at least 3 everyday keepsake workflows (plus postcards, ticket stubs, journals, or any flat keepsake):
+
+1. **Photo albums** — Vintage prints, magnetic-page albums, or flip-through videos.
+2. **Kid art** — Fridge drawings, school projects, and coloring pages.
+3. **Recipe cards** — Handwritten index cards, family cookbooks, and clipped notes.
 
 ## What was carried forward from the local prototype
 

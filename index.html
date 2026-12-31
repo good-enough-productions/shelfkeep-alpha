@@ -42,7 +42,8 @@
     "operatingSystem": "Any (Modern Web Browser)",
     "featureList": [
       "Browser-enforced zero-upload privacy (connect-src 'none')",
-      "Local photo, folder, and flip-through video album builder",
+      "Local photo, folder, and flip-through video album builder (up to 250 photos, 80 video samples)",
+      "Built for photo albums, kid art, recipe cards, and more flat keepsakes",
       "6-keepsake synthetic sample album preview",
       "Single-file portable offline HTML export with size presets",
       "In-browser photo notes, search, frame reordering, and cover selection"
@@ -146,8 +147,55 @@
           <h2>What are you bringing to the shelf?</h2>
         </div>
         <p class="section-copy">
-          The free preview does real work, but the alpha is intentionally limited:
-          100 images, 40 video samples, and one local album at a time.
+          The free version does real work locally in your browser:
+          up to <strong>250 images</strong>, <strong>80 video samples</strong>, and one remembered album at a time &mdash; $0, zero uploads.
+        </p>
+      </div>
+
+      <div class="use-case-strip" aria-label="Suggested ShelfKeep use cases">
+        <div class="use-case-grid">
+          <button
+            class="use-case-card is-selected"
+            type="button"
+            aria-pressed="true"
+            data-use-case-label="photo albums"
+            data-placeholder-title="Family Album - 1995"
+            data-video-type="album"
+            title="Set up the builder for vintage photo albums, magnetic pages, or loose prints"
+          >
+            <span class="use-case-tag">Use case 1</span>
+            <strong>Photo albums</strong>
+            <small>Vintage prints, magnetic-page albums, or flip-through videos. Auto-crops individual photos onto classic cloth or leather pages.</small>
+          </button>
+          <button
+            class="use-case-card"
+            type="button"
+            aria-pressed="false"
+            data-use-case-label="kid art"
+            data-placeholder-title="Kids' Art Gallery - 2026"
+            data-video-type="loose"
+            title="Set up the builder for kids' drawings, fridge art, and school projects"
+          >
+            <span class="use-case-tag">Use case 2</span>
+            <strong>Kid art</strong>
+            <small>Fridge drawings, school projects, and coloring pages. Keeps whole drawings intact and stacks each piece into a keepsake book.</small>
+          </button>
+          <button
+            class="use-case-card"
+            type="button"
+            aria-pressed="false"
+            data-use-case-label="recipe cards"
+            data-placeholder-title="Grandma's Recipe Cards"
+            data-video-type="loose"
+            title="Set up the builder for handwritten recipe cards and family cookbooks"
+          >
+            <span class="use-case-tag">Use case 3</span>
+            <strong>Recipe cards</strong>
+            <small>Handwritten index cards, family cookbooks, and clipped notes. Search titles or notes later and share one offline HTML cookbook.</small>
+          </button>
+        </div>
+        <p class="use-case-footnote">
+          At least 3 solid ways to start &mdash; plus postcards, ticket stubs, journals, or any flat keepsake.
         </p>
       </div>
 
@@ -253,7 +301,7 @@
         <details class="limits-guide">
           <summary title="Show tips for mobile memory limits, video formats, and export sizes">Mobile, large album &amp; video tips</summary>
           <ul>
-            <li>Phones: 20-40 photos per batch is the sweet spot on older phones. Desktop browsers can handle up to 100.</li>
+            <li>Phones: 20-40 photos per batch is the sweet spot on older phones. Desktop browsers can handle up to 250 photos (2 GB) and 80 video frame samples (3 GB).</li>
             <li>Video: H.264 MP4 or WebM works best. If an iPhone HEVC .MOV will not decode in Chrome, re-export it as H.264 MP4 or WebM.</li>
             <li>Export: the portable HTML album embeds every photo, so file size grows with your album. Expect roughly a few MB per 10 photos, and share it like the originals.</li>
           </ul>

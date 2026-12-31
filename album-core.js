@@ -1,5 +1,5 @@
-export const MAX_IMAGES = 100;
-export const MAX_VIDEO_SAMPLES = 40;
+export const MAX_IMAGES = 250;
+export const MAX_VIDEO_SAMPLES = 80;
 
 export const EXPORT_PRESETS = Object.freeze({
   full: Object.freeze({
