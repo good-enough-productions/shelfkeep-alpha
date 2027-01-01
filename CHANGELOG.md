@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 > **Shared Context for GitHub Copilot & Contributors:** See [`docs/AUDIT_AND_FEEDBACK_LOG.md`](./docs/AUDIT_AND_FEEDBACK_LOG.md) for the complete 7.6/10 external website audit plus Antigravity's 7 additional engineering findings, [`docs/PROJECT_DOSSIER.md`](./docs/PROJECT_DOSSIER.md) for full product/market context, and [`readme.html`](./readme.html) for the plain-English user guide.
 
+## [1.7.1] - 2027-01-01
+
+Closes **Issue #2** and **Issue #3** ahead of the Public Launch SEO flip (**Issue #1**), drafted via Gemini API (`gemini-3-flash-preview`), reviewed, and verified in headless Playwright (`412×915`).
+
+### Added
+- **Off-Thread Image Worker Wiring (`app.js`, `image-worker.js`, `package.json` — Issue #3):** Lazily spawns same-origin `image-worker.js` (`OffscreenCanvas` + `createImageBitmap`) inside `normalizeImage()` with zero-copy transfer, `#ffffff` fill for transparent PNGs, `finally` bitmap cleanup, safe `postMessage` failure cleanup, and automatic main-thread canvas fallback. Added `image-worker.js` to `npm run check`.
+- **5 High-Intent SEO Landing Pages (`sitemap.xml`, `index.html` — Issue #2):** Shipped `private-photo-album-maker.html`, `kids-artwork-archiving.html`, `recipe-card-digitization.html`, `magnetic-album-video-scanning.html`, and `offline-html-album-for-photo-organizers.html` with strict `connect-src 'none'` CSP, valid `FAQPage` + `HowTo` JSON-LD, OpenGraph/canonical tags, `title` hovertext, `sitemap.xml` entries, and `index.html` footer cross-links.
+
+### Fixed
+- **Mobile Footer Wrapping (`styles.css` & 2 landing pages):** Added `flex-wrap: wrap` to `.footer-links` (fixed `415/412` mobile overflow on `index.html`) and overridden `.site-footer` grid wrapper display on `magnetic-album-video-scanning.html` and `offline-html-album-for-photo-organizers.html` (`412/412`, 0 console errors, 0 404s across all 6 pages).
+- **SEO Launch Checklist & `robots.txt` Comment (`docs/LAUNCH_CHECKLIST.md`, `robots.txt` — Issue #1 prep):** Corrected the misleading `robots.txt` comment and updated checklist verification statuses while keeping `noindex,nofollow` gated until explicit owner go-live approval.
+
 ## [1.7.0] - 2026-12-31
 
 Major precision upgrade to ShelfKeep's zero-dependency pure-JS auto-cropper and video intake pipeline, benchmarked across **all 6 real-world `PXL_*.TS.mp4` videos** (2 fridge-art tabletop pans + 4 vintage photo albums) and verified in real Chrome with Gemini API visual QA (`9.5/10`, `SHIP_V170`).

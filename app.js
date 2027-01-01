@@ -830,13 +830,82 @@ function loadImageElement(blob) {
   });
 }
 
-async function normalizeImage(file, maxDimension, quality = 0.89) {
-  const bitmap = await decodeBitmap(file);
+let imageWorkerInstance = null;
+let imageWorkerDisabled = false;
+let imageWorkerJobId = 0;
+const pendingImageJobs = new Map();
+
+function getImageWorker() {
+  if (imageWorkerDisabled) return null;
+  if (imageWorkerInstance) return imageWorkerInstance;
+  const supported = typeof Worker === "function"
+    && typeof OffscreenCanvas === "function"
+    && typeof createImageBitmap === "function";
+  if (!supported) {
+    imageWorkerDisabled = true;
+    return null;
+  }
+  try {
+    imageWorkerInstance = new Worker(`./image-worker.js?v=${APP_VERSION}`, { type: "module" });
+    const shutdown = (msg) => {
+      imageWorkerDisabled = true;
+      if (imageWorkerInstance) {
+        imageWorkerInstance.terminate();
+        imageWorkerInstance = null;
+      }
+      for (const [, { reject }] of pendingImageJobs) {
+        reject(new Error(msg));
+      }
+      pendingImageJobs.clear();
+    };
+    imageWorkerInstance.onmessage = (event) => {
+      const { id, ok, blob, width, height, error } = event.data || {};
+      const job = pendingImageJobs.get(id);
+      if (!job) return;
+      pendingImageJobs.delete(id);
+      if (ok) job.resolve({ blob, width, height });
+      else job.reject(new Error(error || "Image worker failed"));
+    };
+    imageWorkerInstance.onerror = () => shutdown("Image worker script error");
+    imageWorkerInstance.onmessageerror = () => shutdown("Image worker message error");
+    return imageWorkerInstance;
+  } catch {
+    imageWorkerDisabled = true;
+    return null;
+  }
+}
+
+function resizeBitmapInWorker(bitmap, maxEdge, quality, mimeType = "image/jpeg") {
+  const worker = getImageWorker();
+  if (!worker || !bitmap) return Promise.reject(new Error("Image worker unavailable"));
+  return new Promise((resolve, reject) => {
+    const id = ++imageWorkerJobId;
+    pendingImageJobs.set(id, { resolve, reject });
+    try {
+      worker.postMessage({ id, type: "resize-bitmap", bitmap, maxEdge, quality, mimeType }, [bitmap]);
+    } catch (err) {
+      pendingImageJobs.delete(id);
+      reject(err);
+    }
+  });
+}
+
+async function normalizeImage(file, maxDimension, quality = 0.89, mimeType = "image/jpeg") {
+  let bitmap = await decodeBitmap(file);
+  if (bitmap && getImageWorker()) {
+    try {
+      return await resizeBitmapInWorker(bitmap, maxDimension, quality, mimeType);
+    } catch {
+      // Fallback: re-decode because transferring detaches the original bitmap.
+      bitmap = await decodeBitmap(file);
+    }
+  }
+
   const image = bitmap || await loadImageElement(file);
   const width = Number(bitmap?.width || image.naturalWidth || image.width || 0);
   const height = Number(bitmap?.height || image.naturalHeight || image.height || 0);
   if (!width || !height) {
-    bitmap?.close();
+    if (bitmap && typeof bitmap.close === "function") bitmap.close();
     throw new Error(`${file.name || "image"}: the image has no readable width or height.`);
   }
 
@@ -848,11 +917,11 @@ async function normalizeImage(file, maxDimension, quality = 0.89) {
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  bitmap?.close();
+  if (bitmap && typeof bitmap.close === "function") bitmap.close();
 
   const outWidth = canvas.width;
   const outHeight = canvas.height;
-  const blob = await canvasBlob(canvas, "image/jpeg", quality);
+  const blob = await canvasBlob(canvas, mimeType, quality);
   releaseCanvas(canvas);
   return { blob, width: outWidth, height: outHeight };
 }

@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    
+    <title>Private Photo Album Maker | No-Upload Offline HTML | ShelfKeep</title>
+    <meta name="description" content="Create a private digital photo album without uploading images. ShelfKeep uses browser-enforced privacy (connect-src 'none') to generate a single-file offline HTML flipbook." />
+    <link rel="canonical" href="https://good-enough-productions.github.io/shelfkeep-alpha/private-photo-album-maker.html" />
+    
+    <!-- OpenGraph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/private-photo-album-maker.html" />
+    <meta property="og:title" content="Private Photo Album Maker | No-Upload Offline HTML" />
+    <meta property="og:description" content="Securely organize memories into a single-file HTML album. Zero server uploads, browser-enforced privacy." />
+    <meta property="og:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/private-photo-album-maker.html" />
+    <meta property="twitter:title" content="Private Photo Album Maker | No-Upload Offline HTML" />
+    <meta property="twitter:description" content="Securely organize memories into a single-file HTML album. Zero server uploads, browser-enforced privacy." />
+    <meta property="twitter:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png" />
+
+    <link rel="stylesheet" href="./styles.css?v=1.7.0" />
+    <style>
+        :root {
+            --content-max-width: 800px;
+        }
+        body {
+            background-color: var(--desk);
+            color: var(--ink);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+        .editorial-container {
+            max-width: var(--content-max-width);
+            margin: 2rem auto;
+            padding: 2rem;
+            background: var(--paper);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border-radius: 4px;
+        }
+        .hero-section {
+            text-align: center;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 2rem;
+            margin-bottom: 2rem;
+        }
+        .hero-section h1 {
+            font-family: var(--serif);
+            font-size: 2.5rem;
+            color: var(--ink);
+            margin-bottom: 0.5rem;
+        }
+        .hero-section p {
+            font-size: 1.2rem;
+            color: var(--muted);
+        }
+        .cta-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.8rem 1.5rem;
+            border-radius: 4px;
+            text-decoration: none;
+            font-weight: bold;
+            min-height: 44px;
+            min-width: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.2s;
+        }
+        .btn-primary {
+            background-color: var(--sage);
+            color: white;
+        }
+        .btn-secondary {
+            background-color: var(--cream);
+            color: var(--ink);
+            border: 1px solid var(--line);
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+        .feature-card {
+            padding: 1.5rem;
+            background: var(--cream);
+            border-left: 4px solid var(--gold);
+        }
+        .pricing-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 2rem 0;
+        }
+        .pricing-table th, .pricing-table td {
+            padding: 1rem;
+            border: 1px solid var(--line);
+            text-align: left;
+        }
+        .pricing-table th {
+            background: var(--cream);
+        }
+        .site-header {
+            background: var(--paper);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .site-header .brand {
+            font-family: var(--serif);
+            font-weight: bold;
+            font-size: 1.4rem;
+            text-decoration: none;
+            color: var(--ink);
+        }
+        .site-nav a {
+            margin-left: 1rem;
+            text-decoration: none;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+        .site-footer {
+            max-width: var(--content-max-width);
+            margin: 4rem auto 2rem;
+            padding: 2rem;
+            border-top: 1px solid var(--line);
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+        .footer-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .footer-links a {
+            color: var(--sage);
+            text-decoration: none;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        @media (max-width: 600px) {
+            .hero-section h1 { font-size: 1.8rem; }
+            .editorial-container { margin: 1rem; padding: 1rem; }
+        }
+    </style>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is my data really private if I don't upload it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. ShelfKeep uses a strict Content Security Policy (connect-src 'none') which prevents the browser from sending any data to a server. Your photos stay in your browser's local memory until you export them as a local file."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is an offline HTML album?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is a single .html file containing your photos (as encoded data) and the ShelfKeep viewer code. You can open it in any web browser without an internet connection, forever."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to pay to use the private photo album maker?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Browser Tier is $0 (Free) for up to 250 images. We offer optional paid tiers for larger albums and professional restoration services."
+          }
+        }
+      ]
+    }
+    </script>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "HowTo",
+      "name": "How to Create a Private Photo Album with ShelfKeep",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "text": "Open the ShelfKeep builder and select your local photo files.",
+          "url": "https://good-enough-productions.github.io/shelfkeep-alpha/index.html#build"
+        },
+        {
+          "@type": "HowToStep",
+          "text": "Arrange your photos and add captions or dates to your memories.",
+          "url": "https://good-enough-productions.github.io/shelfkeep-alpha/index.html#build"
+        },
+        {
+          "@type": "HowToStep",
+          "text": "Click 'Export Offline Album' to save a single-file HTML flipbook to your computer.",
+          "url": "https://good-enough-productions.github.io/shelfkeep-alpha/index.html#build"
+        }
+      ]
+    }
+    </script>
+</head>
+<body>
+
+<header class="site-header">
+    <a href="./index.html" class="brand" title="Return to ShelfKeep Homepage">ShelfKeep</a>
+    <nav class="site-nav">
+        <a href="./index.html#build" title="Start building your private album">Build</a>
+        <a href="./readme.html" title="Read the technical documentation and privacy policy">Docs</a>
+        <a href="https://github.com/good-enough-productions/shelfkeep-alpha/issues" title="Submit feedback on GitHub">Feedback</a>
+    </nav>
+</header>
+
+<main class="editorial-container">
+    <section class="hero-section">
+        <h1>Private Photo Album Maker</h1>
+        <p>The only digital album builder that legally cannot see your photos.</p>
+        <div class="cta-group">
+            <a href="./index.html#build" class="btn btn-primary" title="Launch the ShelfKeep builder now">Start Building (Free)</a>
+            <a href="./readme.html" class="btn btn-secondary" title="Learn how our no-upload technology works">How It Works</a>
+        </div>
+    </section>
+
+    <section>
+        <h2>Privacy by Design, Not by Promise</h2>
+        <p>Most "private" photo services ask you to trust their privacy policy while you upload your life to their servers. <strong>ShelfKeep is different.</strong> We use browser-level security headers (CSP) to physically disable the browser's ability to talk to any server while you work.</p>
+        
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h3>No Uploads</h3>
+                <p>Your photos never leave your computer. They are processed locally in your browser's memory.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Offline HTML Export</h3>
+                <p>Download a single <code>.html</code> file that works in any browser, even without internet.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Zero Tracking</h3>
+                <p>No cookies, no analytics, no accounts. Just a tool that respects your digital boundaries.</p>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>Simple, Transparent Pricing</h2>
+        <table class="pricing-table">
+            <thead>
+                <tr>
+                    <th>Tier</th>
+                    <th>Capacity</th>
+                    <th>Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Free Browser Tier</strong></td>
+                    <td>Up to 250 images (2GB)</td>
+                    <td>$0.00</td>
+                </tr>
+                <tr>
+                    <td><strong>Standard Album</strong></td>
+                    <td>Up to 150 curated photos</td>
+                    <td>$9.99</td>
+                </tr>
+                <tr>
+                    <td><strong>Physical Twin</strong></td>
+                    <td>Hardcover printed book</td>
+                    <td>$49 – $149</td>
+                </tr>
+                <tr>
+                    <td><strong>GPU Restoration</strong></td>
+                    <td>Identity-Lock QA</td>
+                    <td>$5 – $12 / photo</td>
+                </tr>
+            </tbody>
+        </table>
+        <p><small>* Additional photos for Standard Tier: $2.50 per 25 images.</small></p>
+    </section>
+
+    <section>
+        <h2>Why Use a No-Upload Maker?</h2>
+        <p>Traditional cloud storage is a liability. Data breaches, changing terms of service, and AI training on personal data are real risks. ShelfKeep provides a <strong>Private Photo Album Maker</strong> that gives you the convenience of a digital flipbook with the security of a physical photo album hidden in a drawer.</p>
+        <ul>
+            <li><strong>Longevity:</strong> HTML is a universal standard. Your album will open in 20 years.</li>
+            <li><strong>Portability:</strong> Move your album to a USB drive, an external hard drive, or a private NAS.</li>
+            <li><strong>Control:</strong> You own the file. No subscription required to view your own memories.</li>
+        </ul>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="footer-links">
+        <div>
+            <strong>ShelfKeep Pages</strong>
+            <a href="./private-photo-album-maker.html" title="Private Photo Album Maker Landing Page">Private Photo Album Maker</a>
+            <a href="./kids-artwork-archiving.html" title="Kids Artwork Archiving Landing Page">Kids Artwork Archiving</a>
+            <a href="./recipe-card-digitization.html" title="Recipe Card Digitization Landing Page">Recipe Card Digitization</a>
+            <a href="./magnetic-album-video-scanning.html" title="Magnetic Album Video Scanning Landing Page">Magnetic Album Scanning</a>
+            <a href="./offline-html-album-for-photo-organizers.html" title="Offline HTML Album for Organizers Landing Page">For Photo Organizers</a>
+        </div>
+        <div>
+            <strong>Resources</strong>
+            <a href="./index.html" title="Return to the main application">Home / Builder</a>
+            <a href="./readme.html" title="View the technical documentation">Documentation</a>
+            <a href="https://github.com/good-enough-productions/shelfkeep-alpha" title="View source code on GitHub">GitHub Source</a>
+        </div>
+    </div>
+    <p>&copy; 2024 Good Enough Productions. ShelfKeep Public Beta v1.7.0. All rights reserved. No data is collected on this page.</p>
+</footer>
+
+</body>
+</html>

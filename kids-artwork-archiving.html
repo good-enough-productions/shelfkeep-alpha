@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    
+    <title>Archive Kids' Artwork Privately | ShelfKeep Tabletop Video Digitization</title>
+    <meta name="description" content="Stop the fridge clutter. Digitize school projects and drawings into private offline albums using ShelfKeep's tabletop video auto-cropping. No cloud, no subscription.">
+    <link rel="canonical" href="https://good-enough-productions.github.io/shelfkeep-alpha/kids-artwork-archiving.html" />
+    
+    <!-- OpenGraph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/kids-artwork-archiving.html">
+    <meta property="og:title" content="Archive Kids' Artwork Privately | ShelfKeep">
+    <meta property="og:description" content="Turn stacks of school drawings into a clean, private digital archive without cloud clutter.">
+    <meta property="og:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/kids-artwork-archiving.html">
+    <meta property="twitter:title" content="Archive Kids' Artwork Privately | ShelfKeep">
+    <meta property="twitter:description" content="Tabletop video auto-cropping for school projects. Private, local-only, zero cloud.">
+    <meta property="twitter:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png">
+
+    <link rel="stylesheet" href="./styles.css?v=1.7.0" />
+    <style>
+        :root {
+            --content-max-width: 800px;
+        }
+        body {
+            background-color: var(--paper);
+            color: var(--ink);
+            font-family: var(--serif);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+        .site-header {
+            background-color: var(--desk);
+            color: var(--paper);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--gold);
+        }
+        .site-header a {
+            color: var(--paper);
+            text-decoration: none;
+            font-family: var(--sans);
+            font-weight: bold;
+            padding: 0.5rem;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+        }
+        .hero {
+            padding: 4rem 2rem;
+            text-align: center;
+            background-color: var(--cream);
+            border-bottom: 1px solid var(--line);
+        }
+        .hero h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--desk);
+        }
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto 2rem;
+        }
+        .container {
+            max-width: var(--content-max-width);
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .cta-button {
+            display: inline-block;
+            background-color: var(--sage);
+            color: white;
+            padding: 1rem 2rem;
+            text-decoration: none;
+            border-radius: 4px;
+            font-family: var(--sans);
+            font-weight: bold;
+            font-size: 1.1rem;
+            min-height: 44px;
+            transition: opacity 0.2s;
+        }
+        .cta-button:hover {
+            opacity: 0.9;
+        }
+        .secondary-link {
+            display: inline-block;
+            margin-top: 1rem;
+            color: var(--muted);
+            font-family: var(--sans);
+            font-size: 0.9rem;
+            min-height: 44px;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+        .feature-card {
+            padding: 1.5rem;
+            border: 1px solid var(--line);
+            background: white;
+        }
+        .feature-card h3 {
+            margin-top: 0;
+            color: var(--desk);
+            font-family: var(--sans);
+        }
+        .pricing-box {
+            background-color: var(--cream);
+            border: 2px solid var(--gold);
+            padding: 2rem;
+            margin: 3rem 0;
+        }
+        .pricing-box h2 {
+            margin-top: 0;
+            font-family: var(--sans);
+        }
+        .pricing-tier {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--line);
+        }
+        .pricing-tier:last-child {
+            border-bottom: none;
+        }
+        .faq-section, .howto-section {
+            margin: 4rem 0;
+        }
+        .faq-item {
+            margin-bottom: 2rem;
+        }
+        .faq-item h4 {
+            margin-bottom: 0.5rem;
+            font-family: var(--sans);
+            color: var(--desk);
+        }
+        .site-footer {
+            background-color: var(--desk);
+            color: var(--paper);
+            padding: 3rem 2rem;
+            margin-top: 4rem;
+            font-family: var(--sans);
+        }
+        .footer-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        .footer-links a {
+            color: var(--paper);
+            text-decoration: none;
+            display: block;
+            padding: 0.5rem 0;
+            min-height: 44px;
+        }
+        .footer-bottom {
+            border-top: 1px solid var(--muted);
+            padding-top: 2rem;
+            font-size: 0.8rem;
+            text-align: center;
+        }
+        @media (max-width: 600px) {
+            .hero h1 { font-size: 1.8rem; }
+            .container { padding: 1rem; }
+        }
+    </style>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [{
+        "@type": "Question",
+        "name": "How does tabletop video auto-cropping work for drawings?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Simply place your phone on a stand or hold it over a flat surface. Record a single video as you swap drawings or flip through a sketchbook. ShelfKeep's local processing detects the edges of the artwork and extracts them into individual, high-quality images automatically."
+        }
+      }, {
+        "@type": "Question",
+        "name": "Is my child's artwork uploaded to a server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. ShelfKeep operates under a strict privacy model. All video processing and image extraction happen locally in your browser. Our 'connect-src none' policy ensures your data never leaves your device unless you choose to export it."
+        }
+      }, {
+        "@type": "Question",
+        "name": "Can I print these digital archives as a physical book?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. While the browser tier is free for digital archiving, we offer a 'True Physical Twin' service (est. $49–$149) where we professionally layout and print your archived artwork into a high-quality physical album."
+        }
+      }]
+    }
+    </script>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "HowTo",
+      "name": "How to Digitize Kids' Artwork with ShelfKeep",
+      "step": [{
+        "@type": "HowToStep",
+        "text": "Set up your phone on a stable stand or tabletop overlooking a flat, well-lit surface.",
+        "name": "Setup"
+      }, {
+        "@type": "HowToStep",
+        "text": "Record a video while placing each piece of artwork in the frame for 1-2 seconds.",
+        "name": "Capture"
+      }, {
+        "@type": "HowToStep",
+        "text": "Import the video into ShelfKeep (v1.7.0) to automatically crop and extract the drawings.",
+        "name": "Process"
+      }, {
+        "@type": "HowToStep",
+        "text": "Export your private, offline HTML flipbook to save or share with family.",
+        "name": "Export"
+      }]
+    }
+    </script>
+</head>
+<body>
+
+<header class="site-header">
+    <a href="./index.html" title="Return to ShelfKeep Home">ShelfKeep <small>v1.7.0</small></a>
+    <nav>
+        <a href="./index.html#build" title="Start building your artwork archive">Build Album</a>
+        <a href="./readme.html" title="Read the technical documentation">Documentation</a>
+        <a href="https://github.com/good-enough-productions/shelfkeep-alpha/issues" title="Submit feedback on GitHub">Feedback</a>
+    </nav>
+</header>
+
+<section class="hero">
+    <div class="container">
+        <h1>From Fridge to Forever.</h1>
+        <p>Archive your child's weekly artwork and school projects without the cloud clutter. Private, tabletop video digitization for busy parents.</p>
+        <a href="./index.html#build" class="cta-button" title="Open the ShelfKeep builder tool">Start Archiving Now</a>
+        <br>
+        <a href="./readme.html" class="secondary-link" title="Learn how our privacy model works">How it works &rarr;</a>
+    </div>
+</section>
+
+<main class="container">
+    <section>
+        <h2>The "Tabletop Video" Workflow</h2>
+        <p>Scanning 50 drawings one-by-one is a chore. With ShelfKeep, you simply record a video of yourself flipping through the stack on your kitchen table. Our local-first engine detects the artwork, crops the edges, and builds a beautiful digital gallery instantly.</p>
+        
+        <div class="feature-grid">
+            <div class="feature-card">
+                <h3>Zero Cloud Clutter</h3>
+                <p>Your family photos and kids' art shouldn't live on a corporate server. ShelfKeep runs entirely in your browser with no data collection.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Auto-Cropping</h3>
+                <p>Our v1.7.0 engine identifies paper edges in video frames, correcting perspective and saving you hours of manual editing.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Offline Flipbooks</h3>
+                <p>Export a single <code>.html</code> file that contains your entire album. It works forever, on any device, without an internet connection.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="pricing-box">
+        <h2>Simple, Transparent Pricing</h2>
+        <div class="pricing-tier">
+            <strong>Free Browser Tier ($0)</strong>
+            <p>Local-only processing. Up to 250 images (2 GB batch) or 80 video samples. Includes one offline flipbook export.</p>
+        </div>
+        <div class="pricing-tier">
+            <strong>Standard Album Tier ($9.99 / album)</strong>
+            <p>Up to 150 high-res photos. Add $2.50 per 25 additional photos. Perfect for end-of-school-year summaries.</p>
+        </div>
+        <div class="pricing-tier">
+            <strong>Human-Assisted Services</strong>
+            <ul>
+                <li>True Physical Twin: $49–$149 per album (Professional printing).</li>
+                <li>GPU Photo Restoration: $5–$12 per photo (Identity-Lock QA, 14-day deletion policy).</li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="howto-section">
+        <h2>4 Steps to a Clean Fridge</h2>
+        <ol>
+            <li><strong>Position:</strong> Place your phone on a stand over a flat surface.</li>
+            <li><strong>Record:</strong> Flip through the artwork stack at a steady pace.</li>
+            <li><strong>Import:</strong> Drop the video into ShelfKeep.</li>
+            <li><strong>Archive:</strong> Download your private HTML flipbook.</li>
+        </ol>
+    </section>
+
+    <section class="faq-section">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+            <h4>What happens if I have 500 drawings?</h4>
+            <p>The Free Tier supports up to 250 images per batch. For larger collections, you can process them in two batches or upgrade to a Standard Album for higher limits and professional handling.</p>
+        </div>
+        <div class="faq-item">
+            <h4>Does this work with 3D school projects?</h4>
+            <p>Yes! While auto-cropping is optimized for flat paper, you can record a video "walk-around" of a 3D project and ShelfKeep will help you select the best frames for the archive.</p>
+        </div>
+        <div class="faq-item">
+            <h4>Can I share the archive with grandparents?</h4>
+            <p>Absolutely. Since the export is a single HTML file, you can email it, put it on a thumb drive, or host it privately. They don't need to install anything to view it.</p>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-links">
+            <div>
+                <strong>ShelfKeep</strong>
+                <a href="./index.html" title="ShelfKeep Home">Home</a>
+                <a href="./readme.html" title="Technical Readme">Documentation</a>
+                <a href="./index.html#build" title="Start a new project">Build Album</a>
+            </div>
+            <div>
+                <strong>Solutions</strong>
+                <a href="./private-photo-album-maker.html" title="Private Photo Albums">Photo Albums</a>
+                <a href="./kids-artwork-archiving.html" title="Kids Artwork Archiving">Kids' Artwork</a>
+                <a href="./recipe-card-digitization.html" title="Recipe Card Digitization">Recipe Cards</a>
+                <a href="./magnetic-album-video-scanning.html" title="Magnetic Album Scanning">Sticky Albums</a>
+                <a href="./offline-html-album-for-photo-organizers.html" title="For Professional Organizers">Pro Organizers</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 Good Enough Productions. ShelfKeep is a local-first, privacy-focused digitization tool.</p>
+            <p>Strict CSP Active: No tracking, no cookies, no cloud storage.</p>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

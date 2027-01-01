@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    
+    <title>Glare-Free Magnetic Photo Album Video Scanning | ShelfKeep Beta</title>
+    <meta name="description" content="Digitize old sticky-page magnetic albums without glare. ShelfKeep uses video scanning and Identity-Lock restoration to preserve family memories safely and privately.">
+    <link rel="canonical" href="https://good-enough-productions.github.io/shelfkeep-alpha/magnetic-album-video-scanning.html" />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/magnetic-album-video-scanning.html">
+    <meta property="og:title" content="Glare-Free Magnetic Photo Album Video Scanning | ShelfKeep">
+    <meta property="og:description" content="Stop fighting the plastic glare. Use video scanning to digitize magnetic albums and Identity-Lock restoration for faces.">
+    <meta property="og:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/magnetic-album-video-scanning.html">
+    <meta property="twitter:title" content="Glare-Free Magnetic Photo Album Video Scanning | ShelfKeep">
+    <meta property="twitter:description" content="Stop fighting the plastic glare. Use video scanning to digitize magnetic albums and Identity-Lock restoration for faces.">
+    <meta property="twitter:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png">
+
+    <link rel="stylesheet" href="./styles.css?v=1.7.0" />
+    <style>
+        :root {
+            --desk: #f4f1ea;
+            --paper: #ffffff;
+            --cream: #fdfbf7;
+            --ink: #1a1a1a;
+            --muted: #666666;
+            --gold: #c5a059;
+            --sage: #8a9a5b;
+            --line: #e0ddd5;
+            --serif: "Georgia", "Times New Roman", serif;
+            --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--desk);
+            color: var(--ink);
+            font-family: var(--sans);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+
+        .site-header {
+            background: var(--paper);
+            border-bottom: 1px solid var(--line);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand-link {
+            font-family: var(--serif);
+            font-weight: bold;
+            font-size: 1.4rem;
+            text-decoration: none;
+            color: var(--ink);
+        }
+
+        .nav-links a {
+            margin-left: 1.5rem;
+            text-decoration: none;
+            color: var(--muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--gold);
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+            background: var(--paper);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            min-height: 100vh;
+        }
+
+        h1, h2, h3 {
+            font-family: var(--serif);
+            color: var(--ink);
+            line-height: 1.2;
+        }
+
+        h1 { font-size: 2.8rem; margin-bottom: 1.5rem; }
+        h2 { font-size: 2rem; margin-top: 3rem; border-bottom: 2px solid var(--gold); display: inline-block; padding-bottom: 0.2rem; }
+
+        .hero-sub {
+            font-size: 1.25rem;
+            color: var(--muted);
+            margin-bottom: 2.5rem;
+        }
+
+        .cta-box {
+            background: var(--cream);
+            border: 1px solid var(--line);
+            padding: 2rem;
+            border-radius: 8px;
+            text-align: center;
+            margin: 3rem 0;
+        }
+
+        .btn-primary {
+            background: var(--ink);
+            color: var(--paper);
+            padding: 1rem 2rem;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            display: inline-block;
+            min-height: 44px;
+            transition: transform 0.1s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            background: #333;
+        }
+
+        .btn-secondary {
+            color: var(--ink);
+            text-decoration: underline;
+            font-weight: 500;
+            margin-left: 1.5rem;
+            min-height: 44px;
+            display: inline-block;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+
+        .pricing-card {
+            border: 1px solid var(--line);
+            padding: 1.5rem;
+            border-radius: 6px;
+            background: var(--paper);
+        }
+
+        .pricing-card h4 {
+            margin-top: 0;
+            color: var(--sage);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.8rem;
+        }
+
+        .price {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 1rem;
+        }
+
+        .site-footer {
+            display: block;
+            width: 100%;
+            background: var(--ink);
+            color: var(--paper);
+            padding: 3rem 1.5rem;
+            margin-top: 4rem;
+        }
+
+        .footer-grid {
+            width: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+        }
+
+        .footer-column h5 {
+            color: var(--gold);
+            margin-bottom: 1.5rem;
+            font-family: var(--serif);
+        }
+
+        .footer-column ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .footer-column li {
+            margin-bottom: 0.8rem;
+        }
+
+        .footer-column a {
+            color: #ccc;
+            text-decoration: none;
+            font-size: 0.9rem;
+            min-height: 44px;
+            display: inline-block;
+        }
+
+        .footer-column a:hover {
+            color: var(--paper);
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            .feature-grid { grid-template-columns: 1fr; }
+            .nav-links { display: none; }
+            .container { padding: 2rem 1rem; }
+        }
+    </style>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do you remove glare from magnetic photo albums?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ShelfKeep uses video scanning. By moving your phone in a specific arc over the page, our software captures the photo from multiple angles and reconstructs a single, glare-free image using the best pixels from each frame."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe to remove photos from old sticky magnetic albums?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Often it is not. The adhesive in 'magnetic' albums becomes acidic and brittle over time, meaning pulling the photo can tear the backing. ShelfKeep is designed to scan them through the plastic film to avoid physical damage."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is Identity-Lock restoration?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is our proprietary human-in-the-loop QA process. Unlike generic AI enhancers that might change a relative's face, Identity-Lock ensures the restored version maintains the exact likeness of the original person."
+          }
+        }
+      ]
+    }
+    </script>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "HowTo",
+      "name": "How to Scan Magnetic Photo Albums with ShelfKeep",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "text": "Open the ShelfKeep web app on your mobile device and select 'Video Scan'."
+        },
+        {
+          "@type": "HowToStep",
+          "text": "Slowly move your camera in a steady arc over the sticky-page album, ensuring the light hits the glare from different angles."
+        },
+        {
+          "@type": "HowToStep",
+          "text": "The software automatically extracts the best frames to create a glare-free composite."
+        },
+        {
+          "@type": "HowToStep",
+          "text": "Export your high-resolution digital album as a private, offline HTML flipbook."
+        }
+      ]
+    }
+    </script>
+</head>
+<body>
+
+<header class="site-header">
+    <a href="./index.html" class="brand-link" title="Return to ShelfKeep Home">ShelfKeep</a>
+    <nav class="nav-links">
+        <a href="./index.html#build" title="Start building your digital album">Build Album</a>
+        <a href="./readme.html" title="Read the documentation and privacy policy">Documentation</a>
+        <a href="https://github.com/good-enough-productions/shelfkeep-alpha/issues" title="Submit feedback on GitHub">Feedback</a>
+    </nav>
+</header>
+
+<main class="container">
+    <article>
+        <h1>Scan Magnetic Photo Albums Without the Glare.</h1>
+        <p class="hero-sub">The "sticky-page" albums of the 70s and 80s are a preservation nightmare. ShelfKeep uses video-scanning technology to digitize them safely, privately, and beautifully.</p>
+
+        <div class="cta-box">
+            <a href="./index.html#build" class="btn-primary" title="Launch the ShelfKeep Album Builder">Start Scanning Now</a>
+            <a href="./readme.html" class="btn-secondary" title="Learn how our privacy-first scanning works">How it Works</a>
+        </div>
+
+        <h2>The Problem with Sticky Pages</h2>
+        <p>If you grew up in the late 20th century, your family history is likely trapped in "magnetic" albums. These albums don't use magnets; they use a corrugated adhesive and a plastic overlay. Over time, that glue turns acidic, yellowing your photos and bonding them so tightly to the page that trying to remove them often results in a tear.</p>
+        <p>Traditional flatbed scanners struggle with these albums because the plastic film creates a permanent "hot spot" of glare. <strong>ShelfKeep solves this.</strong></p>
+
+        <div class="feature-grid">
+            <div>
+                <h3>Video Scanning</h3>
+                <p>Instead of a single static photo, you record a short video of the page. Our local-first processing identifies the glare-free sections of every frame and stitches them into a perfect, matte-finish digital copy.</p>
+            </div>
+            <div>
+                <h3>Identity-Lock Restoration</h3>
+                <p>Old photos often lose detail in the eyes and skin. Our optional restoration service uses human-assisted QA to ensure AI enhancements don't "hallucinate" new features, keeping your ancestors looking like themselves.</p>
+            </div>
+        </div>
+
+        <h2>Privacy You Can Trust</h2>
+        <p>Unlike other scanning apps, ShelfKeep operates under a strict <strong>Connect-Src: None</strong> policy. When you use our free browser tier, your photos never leave your device. The processing happens in your browser's memory, and your export is a standalone file you own forever.</p>
+
+        <h2>Pricing & Tiers</h2>
+        <div class="feature-grid">
+            <div class="pricing-card">
+                <h4>Free Browser Tier</h4>
+                <span class="price">$0</span>
+                <ul>
+                    <li>Local-only processing</li>
+                    <li>Up to 250 images (2GB)</li>
+                    <li>80 video scan samples</li>
+                    <li>Offline .html export</li>
+                </ul>
+            </div>
+            <div class="pricing-card">
+                <h4>Standard Album</h4>
+                <span class="price">$9.99 / album</span>
+                <ul>
+                    <li>Up to 150 photos</li>
+                    <li>+$2.50 per 25 extra</li>
+                    <li>Cloud backup (optional)</li>
+                    <li>Priority processing</li>
+                </ul>
+            </div>
+        </div>
+
+        <section style="margin-top: 3rem; padding: 2rem; background: var(--desk); border-radius: 8px;">
+            <h3>Professional Services</h3>
+            <p>Need more help? We offer specialized human-assisted services:</p>
+            <ul>
+                <li><strong>True Physical Twin:</strong> We scan and print a high-quality physical replica of your album (est. $49–$149).</li>
+                <li><strong>GPU Photo Restoration:</strong> High-end Identity-Lock restoration for damaged photos (est. $5–$12/photo). All data deleted within 14 days of delivery.</li>
+            </ul>
+        </section>
+    </article>
+</main>
+
+<footer class="site-footer">
+    <div class="footer-grid">
+        <div class="footer-column">
+            <h5>ShelfKeep</h5>
+            <ul>
+                <li><a href="./index.html" title="ShelfKeep Home">Home</a></li>
+                <li><a href="./readme.html" title="Privacy and Documentation">Documentation</a></li>
+                <li><a href="./index.html#build" title="Start a new project">Build</a></li>
+            </ul>
+        </div>
+        <div class="footer-column">
+            <h5>Solutions</h5>
+            <ul>
+                <li><a href="./private-photo-album-maker.html" title="Private Photo Album Maker">Private Albums</a></li>
+                <li><a href="./kids-artwork-archiving.html" title="Kids Artwork Archiving">Kids Artwork</a></li>
+                <li><a href="./recipe-card-digitization.html" title="Recipe Card Digitization">Recipe Cards</a></li>
+                <li><a href="./magnetic-album-video-scanning.html" title="Magnetic Album Scanning">Magnetic Albums</a></li>
+                <li><a href="./offline-html-album-for-photo-organizers.html" title="Offline HTML Albums">For Organizers</a></li>
+            </ul>
+        </div>
+        <div class="footer-column">
+            <h5>Beta v1.7.0</h5>
+            <p style="font-size: 0.8rem; color: #888;">A Good Enough Production.<br>No tracking. No ads. Just your memories.</p>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

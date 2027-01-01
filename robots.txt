@@ -1,5 +1,5 @@
 User-agent: *
-# During the public beta phase, we gate the site using noindex meta tags.
-# Allow crawlers to read the noindex tags; flip to Disallow: / or adjust rules upon public launch.
+# During the public beta phase, indexing is gated via <meta name="robots" content="noindex,nofollow" /> in index.html.
+# Keep Allow: / so crawlers can read the noindex tag now and immediately index the site once noindex is removed at launch.
 Allow: /
 Sitemap: https://good-enough-productions.github.io/shelfkeep-alpha/sitemap.xml

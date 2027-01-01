@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    
+    <title>Digitize Handwritten Recipe Cards into a Private Family Cookbook | ShelfKeep</title>
+    <meta name="description" content="Transform heirloom recipe cards into a searchable, offline HTML digital cookbook. No accounts, no cloud, 100% private. Preserve family history with zero account lock-in." />
+    <link rel="canonical" href="https://good-enough-productions.github.io/shelfkeep-alpha/recipe-card-digitization.html" />
+    
+    <!-- OpenGraph / Social -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/recipe-card-digitization.html" />
+    <meta property="og:title" content="Digitize Handwritten Recipe Cards into a Private Family Cookbook" />
+    <meta property="og:description" content="Preserve Grandma's handwriting in a searchable, offline digital format. No cloud, no subscriptions, just your recipes." />
+    <meta property="og:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/recipe-card-digitization.html" />
+    <meta property="twitter:title" content="Digitize Handwritten Recipe Cards into a Private Family Cookbook" />
+    <meta property="twitter:description" content="Preserve Grandma's handwriting in a searchable, offline digital format. No cloud, no subscriptions, just your recipes." />
+    <meta property="twitter:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png" />
+
+    <link rel="stylesheet" href="./styles.css?v=1.7.0" />
+    <style>
+        :root {
+            --content-width: 800px;
+        }
+        body {
+            background-color: var(--desk);
+            color: var(--ink);
+            font-family: var(--sans);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+        .editorial-container {
+            max-width: var(--content-width);
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+            background-color: var(--paper);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            min-height: 100vh;
+        }
+        .site-header {
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 1rem;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .brand {
+            font-family: var(--serif);
+            font-weight: bold;
+            font-size: 1.5rem;
+            text-decoration: none;
+            color: var(--ink);
+        }
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--muted);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        .nav-links a:hover {
+            color: var(--sage);
+        }
+        h1, h2, h3 {
+            font-family: var(--serif);
+            color: var(--ink);
+        }
+        h1 { font-size: 2.5rem; line-height: 1.1; margin-bottom: 1rem; }
+        .hero-sub {
+            font-size: 1.25rem;
+            color: var(--muted);
+            margin-bottom: 2rem;
+        }
+        .cta-button {
+            display: inline-block;
+            background-color: var(--sage);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 4px;
+            text-decoration: none;
+            font-weight: bold;
+            min-height: 44px;
+            min-width: 44px;
+            text-align: center;
+            transition: background 0.2s;
+        }
+        .cta-button:hover {
+            background-color: var(--gold);
+        }
+        .secondary-cta {
+            display: inline-block;
+            margin-left: 1rem;
+            color: var(--sage);
+            text-decoration: underline;
+            font-weight: 500;
+            min-height: 44px;
+            padding: 1rem 0;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+        .feature-card {
+            padding: 1.5rem;
+            background: var(--cream);
+            border-left: 4px solid var(--sage);
+        }
+        .pricing-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 2rem 0;
+            background: var(--cream);
+        }
+        .pricing-table td, .pricing-table th {
+            padding: 1rem;
+            border: 1px solid var(--line);
+            text-align: left;
+        }
+        .pricing-table th {
+            background: var(--sage);
+            color: white;
+        }
+        .step-list {
+            counter-reset: step-counter;
+            list-style: none;
+            padding: 0;
+        }
+        .step-list li {
+            counter-increment: step-counter;
+            margin-bottom: 1.5rem;
+            padding-left: 3.5rem;
+            position: relative;
+        }
+        .step-list li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            background: var(--gold);
+            color: var(--ink);
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-family: var(--serif);
+        }
+        .site-footer {
+            margin-top: 4rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--line);
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+        .footer-nav {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .footer-nav a {
+            display: block;
+            color: var(--sage);
+            text-decoration: none;
+            margin-bottom: 0.5rem;
+            min-height: 44px;
+        }
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8rem; }
+            .secondary-cta { margin-left: 0; display: block; }
+            .nav-links { gap: 0.75rem; }
+        }
+    </style>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [{
+        "@type": "Question",
+        "name": "Do I need an account to digitize my recipes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. ShelfKeep is account-free and local-only. Your recipe images never leave your computer during the building process."
+        }
+      }, {
+        "@type": "Question",
+        "name": "Can I search my recipes once they are digitized?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The exported HTML cookbook includes a local search feature that allows you to filter by title, ingredients, or tags you've added."
+        }
+      }, {
+        "@type": "Question",
+        "name": "What happens to my photos after I create the cookbook?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "They stay on your device. ShelfKeep uses a 'Zero-Knowledge' architecture where processing happens in your browser's memory. We never see or store your family data."
+        }
+      }]
+    }
+    </script>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "HowTo",
+      "name": "How to Digitize Handwritten Recipe Cards",
+      "step": [{
+        "@type": "HowToStep",
+        "text": "Photograph or scan your handwritten recipe cards using your phone or a flatbed scanner."
+      }, {
+        "@type": "HowToStep",
+        "text": "Drag and drop the images into the ShelfKeep local browser tool at index.html."
+      }, {
+        "@type": "HowToStep",
+        "text": "Add titles, tags, and notes to make the recipes searchable, all without uploading to a server."
+      }, {
+        "@type": "HowToStep",
+        "text": "Export a single-file offline HTML cookbook that works in any browser forever."
+      }]
+    }
+    </script>
+</head>
+<body>
+
+<div class="editorial-container">
+    <header class="site-header">
+        <a href="./index.html" class="brand" title="Return to ShelfKeep Home">ShelfKeep</a>
+        <nav class="nav-links">
+            <a href="./index.html#build" title="Start building your recipe album">Build Now</a>
+            <a href="./readme.html" title="Read the documentation and privacy policy">Documentation</a>
+            <a href="https://github.com/good-enough-productions/shelfkeep-alpha" title="Visit GitHub for feedback and source code">GitHub</a>
+        </nav>
+    </header>
+
+    <main>
+        <section>
+            <h1>Digitize Handwritten Recipe Cards into a Private Family Cookbook</h1>
+            <p class="hero-sub">Preserve the ink, the stains, and the legacy. Create a searchable, offline digital archive of your family's culinary history without a cloud subscription.</p>
+            
+            <a href="./index.html#build" class="cta-button" title="Open the ShelfKeep builder tool">Start Your Cookbook — Free</a>
+            <a href="./readme.html" class="secondary-cta" title="Learn how ShelfKeep protects your privacy">How it works &rsaquo;</a>
+        </section>
+
+        <section class="feature-grid">
+            <div class="feature-card">
+                <h3>Searchable Handwriting</h3>
+                <p>Keep the original photo of Grandma's script while adding searchable text tags for ingredients and titles.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Zero Account Lock-in</h3>
+                <p>No passwords. No monthly fees. Your cookbook is a single HTML file that belongs to you, not a platform.</p>
+            </div>
+            <div class="feature-card">
+                <h3>100% Private</h3>
+                <p>Processing happens entirely in your browser. Your family recipes are never uploaded to our servers.</p>
+            </div>
+        </section>
+
+        <section>
+            <h2>Preserve the "Secret Sauce"</h2>
+            <p>Handwritten recipe cards are more than just instructions; they are artifacts. ShelfKeep allows you to digitize these cards in high resolution, preserving the personality of the handwriting while making the collection as functional as a modern app.</p>
+            
+            <ol class="step-list">
+                <li><strong>Capture:</strong> Snap photos of your recipe cards. Don't worry about perfect lighting; ShelfKeep handles the organization.</li>
+                <li><strong>Organize:</strong> Drag images into the browser. Group them by "Desserts," "Holiday Mains," or "Grandma's Classics."</li>
+                <li><strong>Annotate:</strong> Type out the ingredients or add notes about who loved the dish most. This makes your cards instantly searchable.</li>
+                <li><strong>Export:</strong> Save your "ShelfKeep" as a single `.html` file. Send it to your siblings or keep it on a USB drive in your kitchen.</li>
+            </ol>
+        </section>
+
+        <section>
+            <h2>Transparent Pricing</h2>
+            <table class="pricing-table">
+                <thead>
+                    <tr>
+                        <th>Tier</th>
+                        <th>Capacity</th>
+                        <th>Price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Free Browser Tier</strong></td>
+                        <td>Up to 250 images (2GB) or 80 video samples</td>
+                        <td>$0 (Local Only)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Standard Album</strong></td>
+                        <td>Up to 150 photos (High Res)</td>
+                        <td>$9.99 / album</td>
+                    </tr>
+                    <tr>
+                        <td><strong>GPU Restoration</strong></td>
+                        <td>Identity-Lock QA, 14-day deletion policy</td>
+                        <td>est. $5–$12 / photo</td>
+                    </tr>
+                    <tr>
+                        <td><strong>True Physical Twin</strong></td>
+                        <td>Physical archival book + Digital file</td>
+                        <td>est. $49–$149</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>Frequently Asked Questions</h2>
+            <div class="faq-item">
+                <h3>Can I use this on my tablet in the kitchen?</h3>
+                <p>Yes! Once you export your cookbook as an HTML file, you can open it on any device with a web browser—iPad, Android tablet, or laptop—even without an internet connection.</p>
+            </div>
+            <div class="faq-item">
+                <h3>Is there a limit to how many recipes I can add?</h3>
+                <p>The free tier supports up to 250 images (approx. 2GB of data), which is more than enough for most family collections. For larger archives, you can create multiple themed cookbooks.</p>
+            </div>
+            <div class="faq-item">
+                <h3>What if ShelfKeep goes out of business?</h3>
+                <p>Your cookbooks will still work. Because they are standard HTML files with no external dependencies, they will open in web browsers 20 years from now, regardless of our company's status.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-nav">
+            <div>
+                <strong>ShelfKeep Tool</strong>
+                <a href="./index.html" title="Go to the main application">Home / Builder</a>
+                <a href="./readme.html" title="View technical documentation">Documentation</a>
+            </div>
+            <div>
+                <strong>Use Cases</strong>
+                <a href="./private-photo-album-maker.html" title="Create private digital photo albums">Private Photo Albums</a>
+                <a href="./kids-artwork-archiving.html" title="Archive children's artwork">Kids' Artwork Archiving</a>
+                <a href="./recipe-card-digitization.html" title="Digitize recipe cards">Recipe Card Digitization</a>
+                <a href="./magnetic-album-video-scanning.html" title="Convert magnetic albums to video">Magnetic Album Scanning</a>
+                <a href="./offline-html-album-for-photo-organizers.html" title="Tools for professional photo organizers">For Photo Organizers</a>
+            </div>
+        </div>
+        <p>&copy; 2024 Good Enough Productions. ShelfKeep Public Beta v1.7.0. No tracking. No cookies. No cloud.</p>
+    </footer>
+</div>
+
+</body>
+</html>

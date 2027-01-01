@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    
+    <title>Offline HTML Photo Album Delivery for Professional Organizers | ShelfKeep</title>
+    <meta name="description" content="Deliver private, zero-dependency digital photo albums to clients. ShelfKeep provides professional photo organizers with offline HTML exports, ensuring no vendor lock-in and 100% privacy.">
+    <link rel="canonical" href="https://good-enough-productions.github.io/shelfkeep-alpha/offline-html-album-for-photo-organizers.html" />
+
+    <!-- OpenGraph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/offline-html-album-for-photo-organizers.html">
+    <meta property="og:title" content="Offline HTML Photo Album Delivery for Professional Organizers">
+    <meta property="og:description" content="The professional standard for private client handoffs. Export standalone, offline-ready HTML photo albums with zero hosting fees.">
+    <meta property="og:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://good-enough-productions.github.io/shelfkeep-alpha/offline-html-album-for-photo-organizers.html">
+    <meta property="twitter:title" content="Offline HTML Photo Album Delivery for Professional Organizers">
+    <meta property="twitter:description" content="Zero vendor lock-in. 100% private. Deliver digital heirlooms as standalone HTML files that work in any browser, forever.">
+    <meta property="twitter:image" content="https://good-enough-productions.github.io/shelfkeep-alpha/og-preview.png">
+
+    <link rel="stylesheet" href="./styles.css?v=1.7.0" />
+    <style>
+        :root {
+            --content-max-width: 800px;
+        }
+        body {
+            background-color: var(--desk);
+            color: var(--ink);
+            font-family: var(--sans);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+        }
+        .editorial-container {
+            max-width: var(--content-max-width);
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+            background-color: var(--paper);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .site-header {
+            background-color: var(--cream);
+            border-bottom: 1px solid var(--line);
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .brand-link {
+            font-family: var(--serif);
+            font-weight: bold;
+            font-size: 1.4rem;
+            text-decoration: none;
+            color: var(--ink);
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--ink);
+            font-weight: 500;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-links a:hover {
+            border-bottom-color: var(--gold);
+        }
+        h1, h2, h3 {
+            font-family: var(--serif);
+            color: var(--ink);
+        }
+        h1 { font-size: 2.5rem; line-height: 1.1; margin-bottom: 1rem; }
+        .hero-sub { font-size: 1.25rem; color: var(--muted); margin-bottom: 2rem; }
+        
+        .cta-box {
+            background-color: var(--cream);
+            border: 2px solid var(--sage);
+            padding: 2rem;
+            border-radius: 4px;
+            text-align: center;
+            margin: 2.5rem 0;
+        }
+        .btn-primary {
+            background-color: var(--sage);
+            color: white;
+            padding: 1rem 2rem;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            display: inline-block;
+            min-height: 44px;
+            line-height: 44px;
+            transition: transform 0.1s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+        .btn-secondary {
+            color: var(--ink);
+            text-decoration: underline;
+            font-weight: 500;
+            margin-left: 1rem;
+            min-height: 44px;
+            display: inline-block;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+        .feature-card {
+            border-top: 3px solid var(--gold);
+            padding-top: 1rem;
+        }
+        .feature-card h3 { margin-top: 0; }
+
+        .pricing-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 2rem 0;
+            font-size: 0.95rem;
+        }
+        .pricing-table th, .pricing-table td {
+            text-align: left;
+            padding: 1rem;
+            border-bottom: 1px solid var(--line);
+        }
+        .pricing-table th { background-color: var(--cream); }
+
+        .site-footer {
+            display: block;
+            width: 100%;
+            background-color: var(--desk);
+            color: var(--paper);
+            padding: 3rem 1.5rem;
+            margin-top: 4rem;
+        }
+        .footer-content {
+            width: 100%;
+            max-width: var(--content-max-width);
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+        }
+        .footer-content a {
+            color: var(--sage);
+            text-decoration: none;
+            display: block;
+            margin-bottom: 0.5rem;
+            min-height: 44px;
+        }
+        .footer-content a:hover { text-decoration: underline; }
+        
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8rem; }
+            .nav-links { gap: 0.5rem; font-size: 0.9rem; }
+            .cta-box { padding: 1rem; }
+            .btn-secondary { display: block; margin-left: 0; margin-top: 1rem; }
+        }
+    </style>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why should professional organizers use HTML for photo delivery?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "HTML delivery ensures zero vendor lock-in. Unlike cloud galleries that require monthly subscriptions or proprietary apps, an offline HTML album works in any web browser forever, providing clients with a truly private, permanent digital heirloom."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do clients need an internet connection to view the albums?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. ShelfKeep exports are designed to be 100% offline-ready. Once you deliver the folder (via USB, SSD, or ZIP), the client simply double-clicks the index.html file to view their organized collection in their browser without any data leaving their machine."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What are the limits for the professional tier?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Free Browser Tier supports up to 250 images (2GB batch). For larger professional projects, Standard Album exports are $9.99 per album (up to 150 photos) with incremental scaling of $2.50 per 25 additional photos."
+          }
+        }
+      ]
+    }
+    </script>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "HowTo",
+      "name": "How to Deliver Offline HTML Photo Albums",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "text": "Organize your client's photos locally on your workstation using your preferred metadata tools.",
+          "name": "Local Organization"
+        },
+        {
+          "@type": "HowToStep",
+          "text": "Load the batch into ShelfKeep's local-only browser interface. No photos are uploaded to any server.",
+          "name": "Batch Processing"
+        },
+        {
+          "@type": "HowToStep",
+          "text": "Generate a standalone HTML export. This creates a self-contained folder with all assets and the interactive viewer.",
+          "name": "Export Album"
+        },
+        {
+          "@type": "HowToStep",
+          "text": "Transfer the export folder to the client via physical media or a secure private link for them to keep forever.",
+          "name": "Secure Delivery"
+        }
+      ]
+    }
+    </script>
+</head>
+<body>
+
+<header class="site-header">
+    <a href="./index.html" class="brand-link" title="Return to ShelfKeep Home">ShelfKeep</a>
+    <nav class="nav-links">
+        <a href="./index.html#build" title="Start building a photo album">Build</a>
+        <a href="./readme.html" title="Read the documentation and privacy policy">Readme</a>
+        <a href="https://github.com/good-enough-productions/shelfkeep-alpha/issues" title="Submit feedback on GitHub">Feedback</a>
+    </nav>
+</header>
+
+<main class="editorial-container">
+    <section>
+        <h1>Offline HTML Photo Album Delivery for Professional Organizers</h1>
+        <p class="hero-sub">The professional standard for private, zero-dependency client handoffs. No subscriptions. No cloud hosting. Just permanent digital heirlooms.</p>
+        
+        <p>As a professional photo organizer, your value lies in curation and preservation. But delivering that value through proprietary cloud platforms often tethers your clients to monthly fees and privacy risks. ShelfKeep changes the handoff by enabling <strong>offline HTML photo album delivery</strong>.</p>
+
+        <div class="cta-box">
+            <a href="./index.html#build" class="btn-primary" title="Open the ShelfKeep album builder">Start Your First Export</a>
+            <a href="./readme.html" class="btn-secondary" title="Learn how ShelfKeep protects client privacy">How it Works</a>
+        </div>
+    </section>
+
+    <section class="feature-grid">
+        <div class="feature-card">
+            <h3>Zero Vendor Lock-in</h3>
+            <p>Deliver a standalone folder that works in any modern web browser. Your clients own the files, the viewer, and the memories—no login required.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Strict Privacy</h3>
+            <p>ShelfKeep operates with <code>connect-src 'none'</code>. Photos never leave your machine during the build process. Perfect for high-profile or privacy-conscious clients.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Professional Polish</h3>
+            <p>Provide a beautiful, interactive "flipbook" experience that feels like a premium app but functions as a simple, durable HTML file.</p>
+        </div>
+    </section>
+
+    <section>
+        <h2>Pricing & Professional Tiers</h2>
+        <p>ShelfKeep is built for the "Good Enough" philosophy: high quality without the enterprise bloat.</p>
+        
+        <table class="pricing-table">
+            <thead>
+                <tr>
+                    <th>Tier</th>
+                    <th>Capacity</th>
+                    <th>Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Free Browser Tier</strong></td>
+                    <td>250 images (2GB batch) / 80 video samples</td>
+                    <td>$0</td>
+                </tr>
+                <tr>
+                    <td><strong>Standard Album Export</strong></td>
+                    <td>Up to 150 photos (High Res)</td>
+                    <td>$9.99 / album</td>
+                </tr>
+                <tr>
+                    <td><strong>Volume Add-on</strong></td>
+                    <td>+25 photos per unit</td>
+                    <td>+$2.50</td>
+                </tr>
+                <tr>
+                    <td><strong>GPU Restoration</strong></td>
+                    <td>Identity-Lock QA (14-day deletion)</td>
+                    <td>$5–$12 / photo</td>
+                </tr>
+                <tr>
+                    <td><strong>True Physical Twin</strong></td>
+                    <td>Hand-bound physical backup</td>
+                    <td>$49–$149 / album</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>Why HTML is the Ultimate Archive Format</h2>
+        <p>PDFs are static. Proprietary apps go obsolete. Cloud links expire. <strong>HTML is the language of the web.</strong> By delivering an offline HTML album, you are giving your clients a format that is universally readable, easily backed up to multiple drives, and immune to the "subscription fatigue" of modern software.</p>
+        <p>ShelfKeep v1.7.0 ensures that your professional curation survives the next several decades of technological shifts.</p>
+    </section>
+
+    <section style="margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 2rem;">
+        <h2>Ready to upgrade your delivery process?</h2>
+        <p>Join the Public Beta and start exporting private, offline-ready albums today.</p>
+        <a href="./index.html#build" class="btn-primary" title="Start building your professional photo album">Launch ShelfKeep Builder</a>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="footer-content">
+        <div>
+            <strong style="font-family: var(--serif); font-size: 1.2rem;">ShelfKeep</strong>
+            <p style="font-size: 0.85rem; color: var(--sage);">A Good Enough Production.<br>v1.7.0 Public Beta</p>
+        </div>
+        <div>
+            <strong>Product</strong>
+            <a href="./index.html" title="ShelfKeep Home">Home</a>
+            <a href="./index.html#build" title="Start a new project">Build Album</a>
+            <a href="./readme.html" title="Documentation and Privacy">Privacy & Readme</a>
+        </div>
+        <div>
+            <strong>Solutions</strong>
+            <a href="./private-photo-album-maker.html" title="Private Photo Album Maker">Private Albums</a>
+            <a href="./kids-artwork-archiving.html" title="Kids Artwork Archiving">Kids' Artwork</a>
+            <a href="./recipe-card-digitization.html" title="Recipe Card Digitization">Recipe Digitization</a>
+            <a href="./magnetic-album-video-scanning.html" title="Magnetic Album Video Scanning">Magnetic Albums</a>
+            <a href="./offline-html-album-for-photo-organizers.html" title="Offline HTML for Photo Organizers">For Professionals</a>
+        </div>
+    </div>
+    <div style="max-width: var(--content-max-width); margin: 2rem auto 0; padding-top: 2rem; border-top: 1px solid #444; font-size: 0.8rem; color: var(--sage);">
+        &copy; 2024 Good Enough Productions. ShelfKeep and the "Offline-First" logo are trademarks of Good Enough Productions. All processing is local; no data is collected.
+    </div>
+</footer>
+
+</body>
+</html>
