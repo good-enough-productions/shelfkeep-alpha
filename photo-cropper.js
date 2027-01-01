@@ -46,21 +46,56 @@ function medianOf(arr) {
   return sorted[Math.floor(sorted.length * 0.5)];
 }
 
-export function sampleCoverTheme(rgba, width, height) {
+export function estimateSkinToneRatio(rgba, width, height) {
+  if (!rgba || !width || !height || rgba.length < width * height * 4) return 0;
+  const edgeX = Math.max(1, Math.floor(width * 0.18));
+  const edgeY = Math.max(1, Math.floor(height * 0.18));
+  const stepX = Math.max(1, Math.floor(width / 80));
+  const stepY = Math.max(1, Math.floor(height / 80));
+  let weightedSkin = 0;
+  let totalWeight = 0;
+  for (let y = 0; y < height; y += stepY) {
+    const onEdgeY = y < edgeY || y >= height - edgeY;
+    for (let x = 0; x < width; x += stepX) {
+      const idx = (y * width + x) * 4;
+      const r = rgba[idx];
+      const g = rgba[idx + 1];
+      const b = rgba[idx + 2];
+      // Standard YCbCr skin-tone cluster with RGB dominance check
+      const yVal = 16 + 0.257 * r + 0.504 * g + 0.098 * b;
+      const cb = 128 - 0.148 * r - 0.291 * g + 0.439 * b;
+      const cr = 128 + 0.439 * r - 0.368 * g - 0.071 * b;
+      const isSkin = yVal > 60 && cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173 && r > g && r > b && (r - g) >= 12;
+      const weight = (onEdgeY || x < edgeX || x >= width - edgeX) ? 1.35 : 1.0;
+      totalWeight += weight;
+      if (isSkin) weightedSkin += weight;
+    }
+  }
+  return totalWeight ? Math.min(1, weightedSkin / totalWeight) : 0;
+}
+
+export function sampleCoverThemeFromBox(rgba, width, height, box) {
+  return sampleCoverTheme(rgba, width, height, { cropBox: box });
+}
+
+export function sampleCoverTheme(rgba, width, height, options = {}) {
   const fallback = {
     coverHex: "#566d5e",
     coverDarkHex: "#3e4e44",
     accentHex: "#e6c880",
     material: "cloth",
     isLikelyCover: false,
+    isNeutralFallback: true,
   };
   if (!rgba || !width || !height || rgba.length < width * height * 4) return fallback;
 
-  // Sample strictly the center 36% x 36% to ignore outer tabletop/background.
-  const x0 = Math.floor(width * 0.32);
-  const x1 = Math.max(x0 + 1, Math.floor(width * 0.68));
-  const y0 = Math.floor(height * 0.32);
-  const y1 = Math.max(y0 + 1, Math.floor(height * 0.68));
+  // Sample strictly the cropped artwork/sheet box if provided, else center 36% x 36%.
+  const cb = options?.cropBox;
+  const hasBox = cb && Number(cb.w) > 0.05 && Number(cb.h) > 0.05;
+  const x0 = hasBox ? Math.max(0, Math.floor(width * cb.x)) : Math.floor(width * 0.32);
+  const x1 = hasBox ? Math.max(x0 + 1, Math.min(width, Math.floor(width * (cb.x + cb.w)))) : Math.max(x0 + 1, Math.floor(width * 0.68));
+  const y0 = hasBox ? Math.max(0, Math.floor(height * cb.y)) : Math.floor(height * 0.32);
+  const y1 = hasBox ? Math.max(y0 + 1, Math.min(height, Math.floor(height * (cb.y + cb.h)))) : Math.max(y0 + 1, Math.floor(height * 0.68));
 
   const samples = [];
   const stepX = Math.max(1, Math.floor((x1 - x0) / 48));
@@ -71,7 +106,7 @@ export function sampleCoverTheme(rgba, width, height) {
       const r = rgba[idx];
       const g = rgba[idx + 1];
       const b = rgba[idx + 2];
-      samples.push({ r, g, b, luma: pixelLuma(r, g, b) });
+      samples.push({ r, g, b, luma: pixelLuma(r, g, b), sat: pixelSaturation(r, g, b) });
     }
   }
   if (!samples.length) return fallback;
@@ -85,25 +120,44 @@ export function sampleCoverTheme(rgba, width, height) {
   let sumB = 0;
   let sumLuma = 0;
   let sumLumaSq = 0;
+  let vibrantR = 0;
+  let vibrantG = 0;
+  let vibrantB = 0;
+  let vibrantCount = 0;
   const count = hi - lo;
   for (let i = lo; i < hi; i += 1) {
-    sumR += samples[i].r;
-    sumG += samples[i].g;
-    sumB += samples[i].b;
-    sumLuma += samples[i].luma;
-    sumLumaSq += samples[i].luma * samples[i].luma;
+    const s = samples[i];
+    sumR += s.r;
+    sumG += s.g;
+    sumB += s.b;
+    sumLuma += s.luma;
+    sumLumaSq += s.luma * s.luma;
+    if (hasBox && s.sat >= 0.22 && s.luma >= 40 && s.luma <= 215) {
+      vibrantR += s.r;
+      vibrantG += s.g;
+      vibrantB += s.b;
+      vibrantCount += 1;
+    }
   }
-  const r = sumR / count;
-  const g = sumG / count;
-  const b = sumB / count;
+  const useVibrant = hasBox && vibrantCount >= Math.max(12, count * 0.08);
+  const r = useVibrant ? vibrantR / vibrantCount : sumR / count;
+  const g = useVibrant ? vibrantG / vibrantCount : sumG / count;
+  const b = useVibrant ? vibrantB / vibrantCount : sumB / count;
   const luma = pixelLuma(r, g, b);
   const meanLuma = sumLuma / count;
   const stdLuma = Math.sqrt(Math.max(0, sumLumaSq / count - meanLuma * meanLuma));
   const sat = pixelSaturation(r, g, b);
   const hue = rgbToHue(r, g, b);
 
+  // Guard against mottled neutral-gray granite countertops washing out cover hex to #918e8b / #686664.
+  const isNeutralMuddy = sat < 0.085 && luma >= 55 && luma <= 185;
+  if (isNeutralMuddy && !hasBox) {
+    return fallback;
+  }
+
   const isLikelyCover = (
-    stdLuma <= 34
+    !isNeutralMuddy
+    && stdLuma <= 34
     && luma >= 28
     && luma <= 185
     && (sat >= 0.14 || luma <= 95)
@@ -118,8 +172,8 @@ export function sampleCoverTheme(rgba, width, height) {
     material = "linen";
   }
 
-  const coverHex = rgbToHex(r, g, b);
-  const coverDarkHex = rgbToHex(r * 0.72, g * 0.72, b * 0.72);
+  const coverHex = isNeutralMuddy ? fallback.coverHex : rgbToHex(r, g, b);
+  const coverDarkHex = isNeutralMuddy ? fallback.coverDarkHex : rgbToHex(r * 0.72, g * 0.72, b * 0.72);
   let accentHex = "#e6c880";
   if (luma > 180) {
     accentHex = "#2d241c";
@@ -129,7 +183,7 @@ export function sampleCoverTheme(rgba, width, height) {
     accentHex = "#f0dfb6";
   }
 
-  return { coverHex, coverDarkHex, accentHex, material, isLikelyCover };
+  return { coverHex, coverDarkHex, accentHex, material, isLikelyCover, isNeutralFallback: isNeutralMuddy };
 }
 
 export function isBlankAlbumPage(rgba, width, height) {

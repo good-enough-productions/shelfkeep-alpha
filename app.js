@@ -3,6 +3,8 @@ import {
   MAX_IMAGES,
   MAX_VIDEO_SAMPLES,
   TEMPLATES,
+  applyAiCaptions,
+  buildAiCaptionPrompt,
   buildShareWarningText,
   buildViewEntries,
   canUseWebCodecsSampler,
@@ -17,18 +19,19 @@ import {
   friendlyAlbumTitle,
   mapPositionAcrossModes,
   meanFrameDifference,
+  normalizeRotation,
   sampleFrameTimes,
   searchItems,
   selectPausePlateaus,
   slugify,
   sortPhotoFiles,
   titleFromFilename,
-} from "./album-core.js?v=1.7.0";
-import { buildPortableAlbumDocument } from "./portable-export.js?v=1.7.0";
-import { cropNormalizedBox, detectPrintBoxes, isBlankAlbumPage, isLikelyTabletopFrame, sampleCoverTheme } from "./photo-cropper.js?v=1.7.0";
-import { createSampleAlbumBlobs } from "./sample-album.js?v=1.7.0";
+} from "./album-core.js?v=1.8.0";
+import { buildPortableAlbumDocument } from "./portable-export.js?v=1.8.0";
+import { cropNormalizedBox, detectPrintBoxes, estimateSkinToneRatio, isBlankAlbumPage, isLikelyTabletopFrame, sampleCoverTheme, sampleCoverThemeFromBox } from "./photo-cropper.js?v=1.8.0";
+import { createSampleAlbumBlobs } from "./sample-album.js?v=1.8.0";
 
-const APP_VERSION = "1.7.0";
+const APP_VERSION = "1.8.0";
 const DB_NAME = "shelfkeep-public-alpha";
 const DB_STORE = "albums";
 const MAX_VIDEO_BYTES = 3 * 1024 ** 3;
@@ -107,6 +110,14 @@ const elements = {
   exportPreset: document.getElementById("export-preset"),
   exportSizeNote: document.getElementById("export-size-note"),
   copyShareNote: document.getElementById("copy-share-note"),
+  copyAiPrompt: document.getElementById("copy-ai-prompt"),
+  openAiCaptions: document.getElementById("open-ai-captions"),
+  aiCaptionsDialog: document.getElementById("ai-captions-dialog"),
+  closeAiCaptions: document.getElementById("close-ai-captions"),
+  aiCaptionsInput: document.getElementById("ai-captions-input"),
+  applyAiCaptions: document.getElementById("apply-ai-captions"),
+  copyAiPromptModal: document.getElementById("copy-ai-prompt-modal"),
+  rotatePhoto: document.getElementById("rotate-photo"),
   downloadAlbum: document.getElementById("download-album"),
   clearAlbum: document.getElementById("clear-album"),
   dialog: document.getElementById("photo-dialog"),
@@ -598,7 +609,21 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
       }
       const sharpness = signatureSharpness(secondSignature);
       const plateauSharpness = estimateFrameSharpness(secondSignature, 24, 16) || sharpness;
-      const needsReview = motion >= 0.06 || sharpness < 0.025;
+      let skinToneRatio = 0;
+      const skinCanvas = document.createElement("canvas");
+      try {
+        skinCanvas.width = 96;
+        skinCanvas.height = 96;
+        const sCtx = skinCanvas.getContext("2d", { willReadFrequently: true });
+        sCtx.drawImage(canvas, 0, 0, 96, 96);
+        const sData = sCtx.getImageData(0, 0, 96, 96);
+        skinToneRatio = estimateSkinToneRatio(sData.data, 96, 96);
+      } catch {
+        skinToneRatio = 0;
+      } finally {
+        releaseCanvas(skinCanvas);
+      }
+      const needsReview = motion >= 0.06 || sharpness < 0.025 || skinToneRatio >= 0.14;
       const sceneChange = previousSignature ? meanFrameDifference(previousSignature, secondSignature) : 1;
       const stableEnough = motion < 0.085;
       const changedEnough = sceneChange > 0.017;
@@ -638,6 +663,7 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
           motion,
           sharpness,
           plateauSharpness,
+          skinToneRatio,
           signature: new Uint8Array(secondSignature),
           needsReview,
           blob: await canvasBlob(canvas, "image/jpeg", 0.89),
@@ -656,6 +682,7 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
           motion,
           sharpness,
           plateauSharpness,
+          skinToneRatio,
           signature: new Uint8Array(secondSignature),
           needsReview: true,
           blob: await canvasBlob(canvas, "image/jpeg", 0.89),
@@ -720,6 +747,12 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
           }
           pagesProcessed += 1;
           const detected = detectPrintBoxes(imageData.data, analysisCanvas.width, analysisCanvas.height, { contentType: effectiveContentType });
+          if (detected.length && (!coverTheme || coverTheme.isNeutralFallback)) {
+            const cropTheme = sampleCoverThemeFromBox(imageData.data, analysisCanvas.width, analysisCanvas.height, detected[0]);
+            if (cropTheme && !cropTheme.isNeutralFallback) {
+              coverTheme = cropTheme;
+            }
+          }
           const cropBoxes = detected.length
             ? detected.map((box) => cropNormalizedBox(fw, fh, box, 140)).filter(Boolean)
             : [];
@@ -1927,6 +1960,8 @@ function renderPhotoDialog() {
     const img = document.createElement("img");
     img.src = item.url;
     img.alt = item.title || "Selected album photo";
+    const rot = normalizeRotation(item.rotation);
+    if (rot) img.style.transform = `rotate(${rot}deg)`;
     elements.dialogImageWrap.replaceChildren(img);
   }
   elements.dialogTitle.value = item.title;
@@ -2112,6 +2147,57 @@ async function exportPortableAlbum() {
     elements.downloadAlbum.disabled = false;
     updateExportEstimate();
   }
+}
+
+async function rotateCurrentPhoto() {
+  const item = state.album?.items[state.lightboxIndex];
+  if (!item) return;
+  item.rotation = normalizeRotation((Number(item.rotation) || 0) + 90);
+  state.album.updatedAt = new Date().toISOString();
+  renderPhotoDialog();
+  renderStage();
+  if (state.album.sourceType !== "sample") await persistOrNotify();
+  showToast(`Rotated photo to ${item.rotation}\u00b0.`);
+}
+
+async function copyAiPrompt() {
+  if (!state.album) return;
+  const prompt = buildAiCaptionPrompt(state.album);
+  try {
+    await navigator.clipboard.writeText(prompt);
+  } catch {
+    const temp = document.createElement("textarea");
+    temp.value = prompt;
+    temp.setAttribute("readonly", "");
+    temp.style.position = "fixed";
+    temp.style.opacity = "0";
+    document.body.append(temp);
+    temp.select();
+    document.execCommand("copy");
+    temp.remove();
+  }
+  showToast("AI caption prompt copied. Paste it into Gemini or local Gemma 4 with your photos.");
+}
+
+async function applyImportedAiCaptions() {
+  if (!state.album || !elements.aiCaptionsInput) return;
+  const { updatedCount, error } = applyAiCaptions(state.album.items, elements.aiCaptionsInput.value);
+  if (error) {
+    showToast(error, 5000);
+    return;
+  }
+  if (!updatedCount) {
+    showToast("No matching photos were updated. Check id or 1-based index fields.", 4500);
+    return;
+  }
+  state.album.updatedAt = new Date().toISOString();
+  renderStage();
+  renderIndex();
+  renderCuration();
+  if (elements.search.value.trim()) showSearchResults(elements.search.value);
+  if (state.album.sourceType !== "sample") await persistOrNotify();
+  elements.aiCaptionsDialog?.close();
+  showToast(`Updated ${updatedCount} photo title${updatedCount === 1 ? "" : "s"}/caption${updatedCount === 1 ? "" : "s"}.`);
 }
 
 async function copyShareNote() {
@@ -2373,6 +2459,7 @@ function bindEvents() {
       closeTitleEditor();
     }
   });
+  elements.rotatePhoto?.addEventListener("click", () => void rotateCurrentPhoto());
   elements.cropPhotoToggle?.addEventListener("click", toggleCropMode);
   elements.cropAddNew?.addEventListener("click", () => void applyCropSelection("add"));
   elements.cropReplaceCurrent?.addEventListener("click", () => void applyCropSelection("replace"));
@@ -2416,6 +2503,11 @@ function bindEvents() {
     state.exportPreset = EXPORT_PRESETS[next] ? next : "full";
     updateExportEstimate();
   });
+  elements.copyAiPrompt?.addEventListener("click", () => void copyAiPrompt());
+  elements.copyAiPromptModal?.addEventListener("click", () => void copyAiPrompt());
+  elements.openAiCaptions?.addEventListener("click", () => elements.aiCaptionsDialog?.showModal());
+  elements.closeAiCaptions?.addEventListener("click", () => elements.aiCaptionsDialog?.close());
+  elements.applyAiCaptions?.addEventListener("click", () => void applyImportedAiCaptions());
   elements.copyShareNote?.addEventListener("click", () => void copyShareNote());
   elements.curationList?.addEventListener("click", (event) => {
     const mv = event.target.closest("[data-move-item]");

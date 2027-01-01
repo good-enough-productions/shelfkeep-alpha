@@ -4,9 +4,11 @@ import assert from "node:assert/strict";
 import {
   cropNormalizedBox,
   detectPrintBoxes,
+  estimateSkinToneRatio,
   isBlankAlbumPage,
   isLikelyTabletopFrame,
   sampleCoverTheme,
+  sampleCoverThemeFromBox,
 } from "../photo-cropper.js";
 
 function makeCanvasBuffer(w, h, r, g, b) {
@@ -242,4 +244,33 @@ test("detectPrintBoxes ignores yellowed magnetic-page border and recovers tight 
   const boxes = detectPrintBoxes(buf, w, h, { contentType: "album" });
   assert.equal(boxes.length, 2, `Expected interior + corner print without yellowed edge, got ${JSON.stringify(boxes)}`);
   assert.ok(boxes.some((b) => b.x > 0.6 && b.y < 0.09), `Corner print should be recovered: ${JSON.stringify(boxes)}`);
+});
+
+test("sampleCoverTheme rejects muddy gray granite and pulls vibrant color from cropped artwork", () => {
+  const w = 200;
+  const h = 200;
+  const granite = makeCanvasBuffer(w, h, 145, 142, 139); // #918e8b granite countertop
+  const rawTheme = sampleCoverTheme(granite, w, h);
+  assert.equal(rawTheme.isNeutralFallback, true);
+  assert.equal(rawTheme.isLikelyCover, false);
+  assert.equal(rawTheme.coverHex, "#566d5e");
+
+  // White drawing in center with vibrant teal watercolor stripes inside box
+  fillRect(granite, w, h, 40, 40, 120, 120, 246, 246, 242);
+  fillRect(granite, w, h, 55, 55, 90, 40, 42, 157, 143); // teal watercolor
+  const cropTheme = sampleCoverThemeFromBox(granite, w, h, { x: 0.2, y: 0.2, w: 0.6, h: 0.6 });
+  assert.equal(cropTheme.isNeutralFallback, false);
+  assert.equal(cropTheme.material, "cloth");
+});
+
+test("estimateSkinToneRatio distinguishes hands reaching in from clean paper", () => {
+  const w = 120;
+  const h = 120;
+  const clean = makeCanvasBuffer(w, h, 240, 240, 236);
+  assert.ok(estimateSkinToneRatio(clean, w, h) < 0.01);
+
+  // Add skin-tone hand intrusion along the right edge
+  fillRect(clean, w, h, 90, 30, 30, 60, 214, 156, 126);
+  const withHand = estimateSkinToneRatio(clean, w, h);
+  assert.ok(withHand > 0.1, `Expected elevated skin-tone ratio, got ${withHand}`);
 });

@@ -369,9 +369,78 @@ export function estimateFrameSharpness(signature, width, height) {
   return count ? sumSq / count : 0;
 }
 
+export function normalizeRotation(degrees) {
+  const raw = Math.round(Number(degrees) || 0);
+  return ((raw % 360) + 360) % 360 === 90
+    ? 90
+    : ((raw % 360) + 360) % 360 === 180
+      ? 180
+      : ((raw % 360) + 360) % 360 === 270
+        ? 270
+        : 0;
+}
+
+export function buildAiCaptionPrompt(album) {
+  const title = String(album?.title || "ShelfKeep Album").trim() || "ShelfKeep Album";
+  const items = Array.isArray(album?.items) ? album.items : [];
+  const manifest = items
+    .map((item, idx) => `${idx + 1}. id="${item.id || `item-${idx + 1}`}" (${item.sourceName || item.title || "photo"})`)
+    .join("\n");
+  return [
+    `You are cataloging "${title}" (${items.length} photos of kids' artwork, recipe cards, or family keepsakes).`,
+    "Examine the attached photos in order. Return ONLY a valid JSON array (no markdown fences, no commentary):",
+    '[{"index":1,"id":"...","title":"Short keepsake title","caption":"Verbatim transcription of any handwritten text plus 1 brief visual detail."}]',
+    "If handwriting is unclear, write [unclear] instead of guessing. Keep titles under 60 characters.",
+    manifest ? `\nExpected items:\n${manifest}` : "",
+  ].filter(Boolean).join("\n");
+}
+
+export function applyAiCaptions(items, rawInput) {
+  const list = Array.isArray(items) ? items : [];
+  if (!list.length) return { updatedCount: 0, error: "No album photos to update." };
+  let text = String(rawInput ?? "").trim();
+  if (!text) return { updatedCount: 0, error: "Paste a JSON array first." };
+  const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenceMatch) text = fenceMatch[1].trim();
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (err) {
+    return { updatedCount: 0, error: `Invalid JSON: ${err.message}` };
+  }
+  const entries = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(parsed?.items)
+      ? parsed.items
+      : null;
+  if (!entries) {
+    return { updatedCount: 0, error: "Expected a JSON array of { index or id, title, caption } objects." };
+  }
+  let updatedCount = 0;
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object") continue;
+    let target = null;
+    if (entry.id) {
+      target = list.find((item) => item.id === entry.id) || null;
+    }
+    if (!target && Number.isInteger(Number(entry.index))) {
+      const idx = Number(entry.index) - 1;
+      if (idx >= 0 && idx < list.length) target = list[idx];
+    }
+    if (!target) continue;
+    const nextTitle = typeof entry.title === "string" ? entry.title.trim().slice(0, 100) : "";
+    const nextCaption = typeof entry.caption === "string" ? entry.caption.trim().slice(0, 1200) : "";
+    if (!nextTitle && !nextCaption) continue;
+    if (nextTitle) target.title = nextTitle;
+    if (nextCaption) target.caption = nextCaption;
+    updatedCount += 1;
+  }
+  return { updatedCount, error: "" };
+}
+
 export function selectPausePlateaus(
   frames,
-  { motionThreshold = 0.045, minPlateauLength = 2, maxSelected = 80 } = {},
+  { motionThreshold = 0.045, minPlateauLength = 2, maxSelected = 80, skinPenaltyWeight = 1.6 } = {},
 ) {
   if (!Array.isArray(frames) || frames.length === 0) return [];
   const sorted = [...frames].sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0));
@@ -389,12 +458,19 @@ export function selectPausePlateaus(
   }
   groups.push(current);
 
+  const scoreFrame = (frame) => {
+    const rawSharpness = Number.isFinite(Number(frame.sharpness)) ? Number(frame.sharpness) : 0;
+    const skin = Math.max(0, Math.min(1, Number(frame.skinToneRatio) || 0));
+    const penalty = Math.min(0.88, skin * skinPenaltyWeight);
+    return rawSharpness * (1 - penalty);
+  };
+
   const pickBest = (group) => {
     const mid = Math.floor(group.length / 2);
     let best = group[mid];
-    let bestScore = Number.isFinite(Number(best.sharpness)) ? Number(best.sharpness) : -Infinity;
+    let bestScore = scoreFrame(best);
     for (const frame of group) {
-      const score = Number.isFinite(Number(frame.sharpness)) ? Number(frame.sharpness) : -Infinity;
+      const score = scoreFrame(frame);
       if (score > bestScore) {
         best = frame;
         bestScore = score;

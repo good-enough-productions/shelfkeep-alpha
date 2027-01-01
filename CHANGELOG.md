@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 > **Shared Context for GitHub Copilot & Contributors:** See [`docs/AUDIT_AND_FEEDBACK_LOG.md`](./docs/AUDIT_AND_FEEDBACK_LOG.md) for the complete 7.6/10 external website audit plus Antigravity's 7 additional engineering findings, [`docs/PROJECT_DOSSIER.md`](./docs/PROJECT_DOSSIER.md) for full product/market context, and [`readme.html`](./readme.html) for the plain-English user guide.
 
+## [1.8.0] - 2027-01-01
+
+Addresses **Issues #23–#27** from the real-world `video_1.mp4` / `last-week-of-2026.html` review.
+
+### Added
+- **Rotate 90° Controls (`portable-export.js`, `index.html`, `app.js`, `album-core.js` — Issue #23):** Added per-photo **Rotate 90°** button in the exported offline HTML lightbox and workspace photo dialog, plus a global **Rotate 90°** button in the exported album header. Rotation (`0 | 90 | 180 | 270`) persists in exported JSON (`item.rotation`, `album.globalRotation`) and `localStorage`.
+- **Neutral/Granite Tabletop Cover Guard (`photo-cropper.js`, `app.js` — Issue #24):** Added neutral-gray detection in `sampleCoverTheme()` plus `sampleCoverThemeFromBox()` so mottled gray countertops never wash out `coverTheme.coverHex` to `#918e8b`; when `autoCrop` detects artwork, ShelfKeep samples vibrant colors from inside the cropped sheet.
+- **Skin-Tone Hand/Finger Filter (`photo-cropper.js`, `album-core.js`, `app.js` — Issue #25):** Added `estimateSkinToneRatio()` (edge-weighted YCbCr heuristic) and updated `selectPausePlateaus()` to penalize frames with reaching hands/fingers alongside sharpness.
+- **BYO-AI Caption Prompt & JSON Import (`album-core.js`, `index.html`, `app.js` — Issue #26):** Added `buildAiCaptionPrompt()`, `applyAiCaptions()`, **Copy AI prompt**, and **Import captions** modal (keeping `connect-src 'none'` zero-upload privacy intact).
+
 ## [1.7.2] - 2027-01-01
 
 Completes the **Issue #1 SEO Launch Flip** (`noindex,nofollow` removed from `index.html`) and advances **Issues #4, #5, #6, and #7** with tested helpers, an isolated Cloudflare/Stripe storefront scaffold, and GTM/trust kits (drafted via Gemini API where available and reviewed line-by-line).

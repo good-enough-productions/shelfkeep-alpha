@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 import {
   EXPORT_PRESETS,
+  applyAiCaptions,
+  buildAiCaptionPrompt,
   buildHeicNotice,
   buildShareWarningText,
   buildViewEntries,
@@ -18,6 +20,7 @@ import {
   isCameraFilename,
   mapPositionAcrossModes,
   meanFrameDifference,
+  normalizeRotation,
   sampleFrameTimes,
   searchItems,
   selectPausePlateaus,
@@ -355,4 +358,60 @@ test("portable export supports optional B2B whiteLabel footer branding", () => {
   assert.ok(html.includes("Harbor Photo Co"));
   assert.ok(html.includes('href="https://harbor.example"'));
   assert.ok(!html.includes("Made privately with"));
+});
+
+test("portable export ships Rotate 90 controls and persists item/global rotation", () => {
+  assert.equal(normalizeRotation(0), 0);
+  assert.equal(normalizeRotation(90), 90);
+  assert.equal(normalizeRotation(450), 90);
+  assert.equal(normalizeRotation(-90), 270);
+  assert.equal(normalizeRotation(180), 180);
+
+  const html = buildPortableAlbumDocument({
+    title: "Sideways Pan",
+    globalRotation: 90,
+    items: [{ id: "p1", title: "Mermaid", rotation: 180, dataUrl: "data:image/jpeg;base64,AA==" }],
+  });
+  assert.ok(html.includes('id="rotate-all"'));
+  assert.ok(html.includes('id="lb-rotate"'));
+  assert.ok(html.includes('"globalRotation":90'));
+  assert.ok(html.includes('"rotation":180'));
+  assert.ok(html.includes("shelfkeep-rot:"));
+});
+
+test("selectPausePlateaus prefers clean frames over sharp frames with hands", () => {
+  const p = new Uint8Array([100, 100, 100, 100]);
+  const frames = [
+    { time: 6.5, signature: p, sharpness: 38, skinToneRatio: 0.01 },
+    { time: 9.0, signature: p, sharpness: 44, skinToneRatio: 0.28 }, // hand reaches in
+    { time: 11.5, signature: p, sharpness: 35, skinToneRatio: 0.0 },
+  ];
+  const picked = selectPausePlateaus(frames, { motionThreshold: 0.05, minPlateauLength: 2 });
+  assert.equal(picked.length, 1);
+  assert.equal(picked[0].time, 6.5);
+});
+
+test("buildAiCaptionPrompt and applyAiCaptions enrich items offline", () => {
+  const album = {
+    title: "Last Week of 2026",
+    items: [
+      { id: "c1", title: "Album photo 1", caption: "", sourceName: "frame-1.jpg" },
+      { id: "c2", title: "Album photo 2", caption: "", sourceName: "frame-2.jpg" },
+    ],
+  };
+  const prompt = buildAiCaptionPrompt(album);
+  assert.ok(prompt.includes("Last Week of 2026"));
+  assert.ok(prompt.includes('id="c1"'));
+
+  const fenced = '```json\n[{"index":1,"title":"2027 Resolutions Card","caption":"Read and cook pasta with my Daddy."},{"id":"c2","title":"Mermaid Coloring Sheet","caption":"Colored in pastel markers."}]\n```';
+  const res = applyAiCaptions(album.items, fenced);
+  assert.equal(res.error, "");
+  assert.equal(res.updatedCount, 2);
+  assert.equal(album.items[0].title, "2027 Resolutions Card");
+  assert.equal(album.items[0].caption, "Read and cook pasta with my Daddy.");
+  assert.equal(album.items[1].title, "Mermaid Coloring Sheet");
+
+  const bad = applyAiCaptions(album.items, "not json");
+  assert.equal(bad.updatedCount, 0);
+  assert.ok(bad.error.includes("Invalid JSON"));
 });

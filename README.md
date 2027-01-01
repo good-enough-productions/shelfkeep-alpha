@@ -4,7 +4,11 @@ ShelfKeep turns local photos or a page-flip video into an interactive digital ph
 
 ## Public beta scope
 
-What works in v1.7.0 (see `CHANGELOG.md`):
+What works in v1.8.0 (see `CHANGELOG.md`):
+
+- **Rotate 90° controls (Issue #23):** Per-photo and global 1-click rotation in the exported offline HTML viewer (persisted in exported JSON & `localStorage`) and workspace photo dialog.
+- **Granite/countertop cover-color guard & hand filter (Issues #24–#25):** Neutral-gray countertop detection + cropped-sheet vibrant color sampling (`sampleCoverThemeFromBox`), and edge-weighted skin-tone hand/finger filtering (`estimateSkinToneRatio`) inside `selectPausePlateaus`.
+- **BYO-AI Caption Prompt & JSON Import (Issue #26):** **Copy AI prompt** and **Import captions** modal let you optionally enrich titles and handwritten transcriptions via Gemini or local Ollama (`gemma4`) while keeping `connect-src 'none'` zero-upload privacy.
 
 - Precision auto-cropper v3 & 6-video verified intake: chroma + luma tabletop paper detection, border-seeded enclosed-hole fill (keeps shadowed drawings and dense coloring pages whole across 2px oak wood gaps), wood-valley splitting, binder-spine suppression, yellowed-adhesive guard, tight corner-print recovery, video-level album lock, Frame 0 preservation for non-cover openings, and deferred tabletop raw fallbacks (`31/31` unit tests).
 

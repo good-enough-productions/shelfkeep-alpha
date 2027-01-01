@@ -1,4 +1,4 @@
-import { TEMPLATES, escapeHtml, safeJsonForHtml } from "./album-core.js";
+import { TEMPLATES, escapeHtml, normalizeRotation, safeJsonForHtml } from "./album-core.js";
 
 export function buildPortableAlbumDocument(album) {
   const title = String(album?.title || "ShelfKeep Album");
@@ -11,6 +11,7 @@ export function buildPortableAlbumDocument(album) {
     templateId: template.id,
     coverStyle: album?.coverStyle || (album?.coverTheme ? "matched" : album?.cover?.dataUrl ? "photo" : "template"),
     coverTheme: album?.coverTheme || null,
+    globalRotation: normalizeRotation(album?.globalRotation),
     createdAt: album?.createdAt || new Date().toISOString(),
     cover: album?.cover?.dataUrl
       ? {
@@ -26,6 +27,7 @@ export function buildPortableAlbumDocument(album) {
       pageLabel: item.pageLabel || "",
       width: item.width || 0,
       height: item.height || 0,
+      rotation: normalizeRotation(item.rotation),
       dataUrl: item.dataUrl,
     })),
   };
@@ -75,7 +77,8 @@ export function buildPortableAlbumDocument(album) {
     .scan-btn{display:grid;width:100%;place-items:center;padding:0;border:0;background:transparent;cursor:zoom-in}.scan-btn img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;object-fit:contain;border:6px solid #fffefb;box-shadow:0 5px 16px rgba(38,25,12,.24)}
     .scan,.photo{max-width:1080px;width:100%;text-align:center}.scan{padding:8px;border:7px solid var(--cover);background:var(--paper)}.scan button,.photo button{display:block;width:100%;padding:0;border:0;color:inherit;background:transparent}.scan img,.photo img{max-width:100%;max-height:70vh;object-fit:contain}.scan img{display:block;width:100%;background:#171412}.photo h2{margin:14px 0 4px;font:500 23px Georgia,serif}.photo p{margin:0;color:#d1c6b7}
     .results,.index{width:min(1120px,100%);margin:18px 0 0;padding:13px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:rgba(20,17,14,.55)}.results[hidden]{display:none}.results-grid,.index-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px;margin-top:10px}.result{overflow:hidden;padding:0;text-align:left}.result img{display:block;width:100%;height:96px;object-fit:cover}.result span{display:block;padding:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.index summary{cursor:pointer;font-family:Georgia,serif;font-size:16px;font-weight:600}.idx-item{padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:7px;color:#e4dbce;background:rgba(255,255,255,.04);font-size:11px;text-align:left}.idx-item strong,.idx-item span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.idx-item span{color:#aaa091;margin-top:3px}
-    dialog{width:min(960px,calc(100vw - 24px));padding:0;border:1px solid rgba(255,255,255,.16);border-radius:12px;color:#f1e8dc;background:#211d19;box-shadow:0 28px 90px rgba(0,0,0,.7)}dialog::backdrop{background:rgba(8,7,6,.9)}.lb{padding:18px;text-align:center}.lb img{max-width:100%;max-height:70vh;object-fit:contain}.lb h2{margin:12px 0 4px;font:500 21px Georgia,serif}.lb p{color:#c8bdaf}.lb button{margin:4px}
+    .rot-90{transform:rotate(90deg)}.rot-180{transform:rotate(180deg)}.rot-270{transform:rotate(270deg)}
+    dialog{width:min(960px,calc(100vw - 24px));padding:0;border:1px solid rgba(255,255,255,.16);border-radius:12px;color:#f1e8dc;background:#211d19;box-shadow:0 28px 90px rgba(0,0,0,.7)}dialog::backdrop{background:rgba(8,7,6,.9)}.lb{padding:18px;text-align:center}.lb img{max-width:100%;max-height:70vh;object-fit:contain;transition:transform .16s ease}.lb h2{margin:12px 0 4px;font:500 21px Georgia,serif}.lb p{color:#c8bdaf}.lb button{margin:4px}
     footer{padding:18px;color:#938a7d;font-size:11px;text-align:center}footer a{color:#e6c67e;text-decoration:underline}
     body.is-fullscreen{overflow:hidden}.is-fullscreen{position:fixed;inset:0;z-index:90;background:var(--desk);overflow:auto}
     @media(prefers-reduced-motion:reduce){.book.turn-next,.book.turn-prev{animation:none}}
@@ -89,6 +92,7 @@ export function buildPortableAlbumDocument(album) {
       <button id="m-double" class="active" title="Show two album pages side by side, like an open book">Double page</button>
       <button id="m-single" title="Show one album page at a time">Single page</button>
       <button id="m-photo" title="Show one large photo at a time">Photo by photo</button>
+      <button id="rotate-all" title="Rotate all photos 90 degrees clockwise (saved in this browser)">&#8635; Rotate 90&deg;</button>
       <button id="fullscreen" title="Fill the whole screen with this album (press again to exit)">Full screen</button>
     </div>
   </header>
@@ -108,13 +112,31 @@ export function buildPortableAlbumDocument(album) {
     </details>
   </main>
   <footer>${footerHtml}</footer>
-  <dialog id="lightbox" aria-labelledby="lb-title"><div class="lb"><div id="lb-media"></div><h2 id="lb-title"></h2><p id="lb-caption"></p><button id="lb-prev" aria-label="Previous photo" title="Show the previous photo">&larr;</button><button id="lb-close" title="Close this photo and return to the album">Close</button><button id="lb-next" aria-label="Next photo" title="Show the next photo">&rarr;</button></div></dialog>
+  <dialog id="lightbox" aria-labelledby="lb-title"><div class="lb"><div id="lb-media"></div><h2 id="lb-title"></h2><p id="lb-caption"></p><button id="lb-prev" aria-label="Previous photo" title="Show the previous photo">&larr;</button><button id="lb-rotate" aria-label="Rotate photo 90 degrees" title="Rotate this photo 90 degrees clockwise">&#8635; Rotate 90&deg;</button><button id="lb-close" title="Close this photo and return to the album">Close</button><button id="lb-next" aria-label="Next photo" title="Show the next photo">&rarr;</button></div></dialog>
   <script id="album-data" type="application/json">${serialized}</script>
   <script>
     (() => {
       const album = JSON.parse(document.getElementById("album-data").textContent);
       const palette = ${palette};
-      const state = { mode: "double", position: 0, lightboxIndex: 0, turn: "" };
+      const state = { mode: "double", position: 0, lightboxIndex: 0, turn: "", globalRotation: Number(album.globalRotation) || 0, itemRotations: {} };
+      const rotKey = "shelfkeep-rot:" + String(album.title || "album").toLowerCase().slice(0, 64);
+      const normRot = (d) => (((Math.round(Number(d) || 0) % 360) + 360) % 360);
+      try {
+        const saved = JSON.parse(localStorage.getItem(rotKey) || "null");
+        if (saved && typeof saved === "object") {
+          if (Number.isFinite(Number(saved.globalRotation))) state.globalRotation = normRot(saved.globalRotation);
+          if (saved.itemRotations && typeof saved.itemRotations === "object") state.itemRotations = saved.itemRotations;
+        }
+      } catch (e) {}
+      const saveRotations = () => {
+        try { localStorage.setItem(rotKey, JSON.stringify({ globalRotation: state.globalRotation, itemRotations: state.itemRotations })); } catch (e) {}
+      };
+      const itemRot = (item) => {
+        if (!item) return 0;
+        const own = state.itemRotations[item.id] !== undefined ? Number(state.itemRotations[item.id]) : (Number(item.rotation) || 0);
+        return normRot(own + state.globalRotation);
+      };
+      const rotCls = (item) => { const r = itemRot(item); return r ? " rot-" + r : ""; };
       const esc = (value) => String(value ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
       const chunk = (items,size) => Array.from({length:Math.ceil(items.length/size)},(_,i)=>items.slice(i*size,i*size+size));
       const template = document.documentElement;
@@ -144,7 +166,7 @@ export function buildPortableAlbumDocument(album) {
 
       function printButton(item,index) {
         const globalIndex = album.items.findIndex((candidate)=>candidate.id===item.id);
-        return '<button class="print" title="Open this photo full size" data-item="'+globalIndex+'" style="--tilt:'+([-0.7,0.5,-0.3,0.8][index%4])+'deg"><span class="mat"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"><span class="corners" aria-hidden="true"></span></span>'+(item.caption?'<span class="caption">'+esc(item.caption)+'</span>':'')+'</button>';
+        return '<button class="print" title="Open this photo full size" data-item="'+globalIndex+'" style="--tilt:'+([-0.7,0.5,-0.3,0.8][index%4])+'deg"><span class="mat"><img class="'+rotCls(item).trim()+'" src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"><span class="corners" aria-hidden="true"></span></span>'+(item.caption?'<span class="caption">'+esc(item.caption)+'</span>':'')+'</button>';
       }
 
       function page(items,side,start,num) {
@@ -154,7 +176,7 @@ export function buildPortableAlbumDocument(album) {
 
       function scanPage(item,side,index,num) {
         if(!item) return '<section class="page '+side+'" data-count="0"></section>';
-        return '<section class="page '+side+'" data-count="1"><button type="button" class="scan-btn" data-item="'+index+'" title="Open this page full size"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"></button>'+(num?'<span class="pg-no">'+num+'</span>':'')+'</section>';
+        return '<section class="page '+side+'" data-count="1"><button type="button" class="scan-btn" data-item="'+index+'" title="Open this page full size"><img class="'+rotCls(item).trim()+'" src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"></button>'+(num?'<span class="pg-no">'+num+'</span>':'')+'</section>';
       }
 
       function render() {
@@ -188,7 +210,7 @@ export function buildPortableAlbumDocument(album) {
           stage.innerHTML = '<div class="book single'+turnCls+'">'+scanPage(current.items[0],"left",current.start,current.start+1)+'</div>';
         } else if (current.kind === "photo") {
           const item = current.items[0];
-          stage.innerHTML = '<div class="photo"><button type="button" data-item="'+current.start+'" title="Open this photo full size"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"></button><h2>'+esc(item.title)+'</h2><p>'+esc(item.caption || item.sourceName)+'</p></div>';
+          stage.innerHTML = '<div class="photo"><button type="button" data-item="'+current.start+'" title="Open this photo full size"><img class="'+rotCls(item).trim()+'" src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"></button><h2>'+esc(item.title)+'</h2><p>'+esc(item.caption || item.sourceName)+'</p></div>';
         } else if (current.kind === "single") {
           stage.innerHTML = '<div class="book single'+turnCls+'">'+page(current.items,"left",current.start,state.position)+'</div>';
         } else {
@@ -227,6 +249,8 @@ export function buildPortableAlbumDocument(album) {
         const img=document.createElement("img");
         img.src=item.dataUrl;
         img.alt=item.title || "Album photo";
+        const r=itemRot(item);
+        if(r) img.classList.add("rot-"+r);
         media.replaceChildren(img);
         document.getElementById("lb-title").textContent=item.title;
         document.getElementById("lb-caption").textContent=item.caption || item.sourceName || "";
@@ -267,6 +291,21 @@ export function buildPortableAlbumDocument(album) {
       document.getElementById("lb-close").onclick=()=>lightbox.close();
       document.getElementById("lb-prev").onclick=()=>lightboxStep(-1);
       document.getElementById("lb-next").onclick=()=>lightboxStep(1);
+      document.getElementById("lb-rotate").onclick=()=>{
+        const item=album.items[state.lightboxIndex];
+        if(!item) return;
+        const cur=state.itemRotations[item.id]!==undefined?Number(state.itemRotations[item.id]):(Number(item.rotation)||0);
+        state.itemRotations[item.id]=normRot(cur+90);
+        saveRotations();
+        renderLightbox();
+        render();
+      };
+      document.getElementById("rotate-all").onclick=()=>{
+        state.globalRotation=normRot(state.globalRotation+90);
+        saveRotations();
+        render();
+        if(lightbox.open) renderLightbox();
+      };
       let touchX=null;let touchY=null;
       const stageEl=document.getElementById("stage");
       stageEl.addEventListener("touchstart",(event)=>{if(lightbox.open||!event.changedTouches||!event.changedTouches.length)return;touchX=event.changedTouches[0].clientX;touchY=event.changedTouches[0].clientY;},{passive:true});
