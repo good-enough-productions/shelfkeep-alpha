@@ -314,3 +314,26 @@ export function escapeHtml(value) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+export function buildHeicNotice(count) {
+  const n = Math.max(0, Number(count) || 0);
+  if (n === 0) return "";
+  const label = n === 1 ? "1 HEIC/HEIF photo" : `${n} HEIC/HEIF photos`;
+  return `${label} detected. Safari decodes HEIC locally; on Chrome/Android, export as JPG or convert locally first to keep connect-src 'none' zero-upload privacy.`;
+}
+
+export function checkStorageQuotaWarning(usage, quota, threshold = 0.85) {
+  const u = Math.max(0, Number(usage) || 0);
+  const q = Math.max(0, Number(quota) || 0);
+  if (q === 0) return { warn: false, ratio: 0, message: "" };
+  const ratio = u / q;
+  if (ratio >= threshold) {
+    const pct = Math.round(ratio * 100);
+    return {
+      warn: true,
+      ratio,
+      message: `Browser storage is ${pct}% full. Export your current offline .html album before replacing it to avoid losing work.`,
+    };
+  }
+  return { warn: false, ratio, message: "" };
+}

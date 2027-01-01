@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 
 import {
   EXPORT_PRESETS,
+  buildHeicNotice,
   buildShareWarningText,
   buildViewEntries,
+  checkStorageQuotaWarning,
   chooseTemplate,
   countHeicFiles,
   detectVideoCodecHint,
@@ -297,4 +299,18 @@ test("portable export persists coverStyle and coverTheme for matched hardcovers"
   assert.ok(html.includes('"coverStyle":"matched"'));
   assert.ok(html.includes('"coverHex":"#a86b6e"'));
   assert.ok(html.includes('"material":"leather"'));
+});
+
+test("buildHeicNotice and checkStorageQuotaWarning enforce offline privacy guardrails", () => {
+  assert.equal(buildHeicNotice(0), "");
+  assert.ok(buildHeicNotice(1).includes("1 HEIC/HEIF photo"));
+  assert.ok(buildHeicNotice(3).includes("connect-src 'none'"));
+
+  const okQuota = checkStorageQuotaWarning(200, 1000);
+  assert.equal(okQuota.warn, false);
+  const highQuota = checkStorageQuotaWarning(900, 1000);
+  assert.equal(highQuota.warn, true);
+  assert.ok(highQuota.message.includes("90% full"));
+  assert.ok(highQuota.message.includes("Export"));
+  assert.equal(checkStorageQuotaWarning(100, 0).warn, false);
 });
