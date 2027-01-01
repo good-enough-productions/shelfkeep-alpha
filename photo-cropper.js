@@ -48,10 +48,10 @@ function medianOf(arr) {
 
 export function estimateSkinToneRatio(rgba, width, height) {
   if (!rgba || !width || !height || rgba.length < width * height * 4) return 0;
-  const edgeX = Math.max(1, Math.floor(width * 0.18));
-  const edgeY = Math.max(1, Math.floor(height * 0.18));
-  const stepX = Math.max(1, Math.floor(width / 80));
-  const stepY = Math.max(1, Math.floor(height / 80));
+  const edgeX = Math.max(1, Math.floor(width * 0.22));
+  const edgeY = Math.max(1, Math.floor(height * 0.22));
+  const stepX = Math.max(1, Math.floor(width / 96));
+  const stepY = Math.max(1, Math.floor(height / 96));
   let weightedSkin = 0;
   let totalWeight = 0;
   for (let y = 0; y < height; y += stepY) {
@@ -61,12 +61,19 @@ export function estimateSkinToneRatio(rgba, width, height) {
       const r = rgba[idx];
       const g = rgba[idx + 1];
       const b = rgba[idx + 2];
-      // Standard YCbCr skin-tone cluster with RGB dominance check
+      // Tightened YCbCr skin-tone cluster rejecting mottled tan/gray granite countertops
+      const luma = pixelLuma(r, g, b);
+      const sat = pixelSaturation(r, g, b);
       const yVal = 16 + 0.257 * r + 0.504 * g + 0.098 * b;
       const cb = 128 - 0.148 * r - 0.291 * g + 0.439 * b;
       const cr = 128 + 0.439 * r - 0.368 * g - 0.071 * b;
-      const isSkin = yVal > 60 && cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173 && r > g && r > b && (r - g) >= 12;
-      const weight = (onEdgeY || x < edgeX || x >= width - edgeX) ? 1.35 : 1.0;
+      const isSkin = (
+        luma >= 85 && luma <= 235
+        && sat >= 0.22 && sat <= 0.65
+        && yVal > 75 && cb >= 85 && cb <= 124 && cr >= 136 && cr <= 173
+        && r > g && g >= b && (r - g) >= 18
+      );
+      const weight = (onEdgeY || x < edgeX || x >= width - edgeX) ? 1.5 : 1.0;
       totalWeight += weight;
       if (isSkin) weightedSkin += weight;
     }
@@ -1209,7 +1216,9 @@ export function detectPrintBoxes(rgba, width, height, options = {}) {
   // Strategy L: bright or shadowed white/ivory loose sheets (kids' fridge art, recipe cards) on a table.
   // Never run splitMergedCluster() on loose drawings so marker outlines never slice a drawing in half.
   // In auto mode, skip Strategy L when the frame clearly shows a photo-album binder spine.
-  const hasSpine = contentType === "auto" && detectAlbumHasBinderSpine(lumas, sats, width, height, p80);
+  const hasSpine = contentType === "auto"
+    && !(tableModel.borderBgFrac >= 0.65 && isTabletopSheetScene(lumas, sats, width, height, tableModel))
+    && detectAlbumHasBinderSpine(lumas, sats, width, height, p80);
   const shouldTryLoose = contentType === "loose"
     || (contentType === "auto" && !hasSpine && isTabletopSheetScene(lumas, sats, width, height, tableModel));
   if (shouldTryLoose) {

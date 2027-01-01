@@ -172,8 +172,8 @@ test("mapPositionAcrossModes preserves the reader's place across view modes", ()
 test("formatVideoPreflight summarizes length, samples, and mobile warnings", () => {
   const ok = formatVideoPreflight(175, 50 * 1024 * 1024);
   assert.equal(ok.durationLabel, "2:55");
-  assert.equal(ok.sampleCount, 59);
-  assert.ok(ok.spacingSeconds >= 2.8 && ok.spacingSeconds <= 3.2);
+  assert.equal(ok.sampleCount, 80);
+  assert.ok(ok.spacingSeconds >= 2.0 && ok.spacingSeconds <= 2.4);
   assert.equal(ok.warning, "");
 
   assert.ok(formatVideoPreflight(360, 450 * 1024 * 1024).warning.length > 0);

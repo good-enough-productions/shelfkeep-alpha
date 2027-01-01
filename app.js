@@ -1275,8 +1275,8 @@ function printMarkup(item, index) {
       style="--tilt:${TILTS[index % TILTS.length]}deg"
       title="Open ${escapeHtml(item.title)}"
     >
-      <span class="print-mat">
-        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy"${itemRotationStyle(item)} />
+      <span class="print-mat"${itemRotationStyle(item)}>
+        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" />
         <span class="photo-corners" aria-hidden="true"></span>
       </span>
       ${caption}
@@ -2154,18 +2154,63 @@ async function exportPortableAlbum() {
   }
 }
 
+async function rotateBlob90(blob) {
+  const bitmap = await decodeBitmap(blob);
+  const img = bitmap || await loadImageElement(blob);
+  const sw = Number(bitmap?.width || img.naturalWidth || img.width || 0);
+  const sh = Number(bitmap?.height || img.naturalHeight || img.height || 0);
+  if (!sw || !sh) {
+    bitmap?.close();
+    throw new Error("Could not read image dimensions.");
+  }
+  const c = document.createElement("canvas");
+  c.width = sh;
+  c.height = sw;
+  try {
+    const ctx = c.getContext("2d", { alpha: false });
+    ctx.translate(c.width / 2, c.height / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+    bitmap?.close();
+    const outBlob = await canvasBlob(c, "image/jpeg", 0.9);
+    return { blob: outBlob, width: c.width, height: c.height };
+  } finally {
+    releaseCanvas(c);
+  }
+}
+
 async function rotateCurrentPhoto() {
   const item = state.album?.items[state.lightboxIndex];
   if (!item) return;
-  item.rotation = normalizeRotation((Number(item.rotation) || 0) + 90);
-  state.album.updatedAt = new Date().toISOString();
-  renderPhotoDialog();
-  renderStage();
-  renderIndex();
-  renderCuration();
-  if (elements.search.value.trim()) showSearchResults(elements.search.value);
-  if (state.album.sourceType !== "sample") await persistOrNotify();
-  showToast(`Rotated photo to ${item.rotation}\u00b0.`);
+  try {
+    if (item.blob) {
+      const rotated = await rotateBlob90(item.blob);
+      const oldUrl = item.url;
+      const newUrl = URL.createObjectURL(rotated.blob);
+      state.objectUrls.add(newUrl);
+      item.blob = rotated.blob;
+      item.width = rotated.width;
+      item.height = rotated.height;
+      item.url = newUrl;
+      item.rotation = 0;
+      if (oldUrl && oldUrl !== state.album.cover?.url) {
+        URL.revokeObjectURL(oldUrl);
+        state.objectUrls.delete(oldUrl);
+      }
+    } else {
+      item.rotation = normalizeRotation((Number(item.rotation) || 0) + 90);
+    }
+    state.album.updatedAt = new Date().toISOString();
+    renderPhotoDialog();
+    renderStage();
+    renderIndex();
+    renderCuration();
+    if (elements.search.value.trim()) showSearchResults(elements.search.value);
+    if (state.album.sourceType !== "sample") await persistOrNotify();
+    showToast("Rotated photo and frame 90\u00b0 clockwise.");
+  } catch (error) {
+    showToast(`Could not rotate photo: ${error.message}`, 4500);
+  }
 }
 
 async function copyAiPrompt() {

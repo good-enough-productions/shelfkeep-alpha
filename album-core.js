@@ -122,7 +122,7 @@ export function sampleFrameTimes(durationSeconds, maxSamples = MAX_VIDEO_SAMPLES
   if (!Number.isFinite(duration) || duration <= 0) return [];
   if (duration <= 0.6) return [Math.min(0.05, duration / 2)];
 
-  const idealCount = Math.max(8, Math.ceil(duration / 3));
+  const idealCount = Math.max(8, Math.ceil(duration / 1.0));
   const count = Math.min(limit, idealCount);
   const start = Math.min(0.35, duration * 0.05);
   const end = Math.max(start, duration - Math.min(0.25, duration * 0.03));

@@ -166,7 +166,7 @@ export function buildPortableAlbumDocument(album) {
 
       function printButton(item,index) {
         const globalIndex = album.items.findIndex((candidate)=>candidate.id===item.id);
-        return '<button class="print" title="Open this photo full size" data-item="'+globalIndex+'" style="--tilt:'+([-0.7,0.5,-0.3,0.8][index%4])+'deg"><span class="mat"><img class="'+rotCls(item).trim()+'" src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"><span class="corners" aria-hidden="true"></span></span>'+(item.caption?'<span class="caption">'+esc(item.caption)+'</span>':'')+'</button>';
+        return '<button class="print" title="Open this photo full size" data-item="'+globalIndex+'" style="--tilt:'+([-0.7,0.5,-0.3,0.8][index%4])+'deg"><span class="mat'+rotCls(item)+'"><img src="'+esc(item.dataUrl)+'" alt="'+esc(item.title)+'"><span class="corners" aria-hidden="true"></span></span>'+(item.caption?'<span class="caption">'+esc(item.caption)+'</span>':'')+'</button>';
       }
 
       function page(items,side,start,num) {
