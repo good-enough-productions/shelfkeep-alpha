@@ -6,11 +6,13 @@ import {
   buildHeicNotice,
   buildShareWarningText,
   buildViewEntries,
+  canUseWebCodecsSampler,
   checkStorageQuotaWarning,
   chooseTemplate,
   countHeicFiles,
   detectVideoCodecHint,
   estimateExportBytes,
+  estimateFrameSharpness,
   formatVideoPreflight,
   friendlyAlbumTitle,
   isCameraFilename,
@@ -18,6 +20,7 @@ import {
   meanFrameDifference,
   sampleFrameTimes,
   searchItems,
+  selectPausePlateaus,
   slugify,
   sortPhotoFiles,
   titleFromFilename,
@@ -313,4 +316,31 @@ test("buildHeicNotice and checkStorageQuotaWarning enforce offline privacy guard
   assert.ok(highQuota.message.includes("90% full"));
   assert.ok(highQuota.message.includes("Export"));
   assert.equal(checkStorageQuotaWarning(100, 0).warn, false);
+});
+
+test("canUseWebCodecsSampler, estimateFrameSharpness, and selectPausePlateaus work accurately", () => {
+  assert.equal(typeof canUseWebCodecsSampler(), "boolean");
+  assert.equal(estimateFrameSharpness(null, 2, 2), 0);
+  const flat = new Uint8Array([100, 100, 100, 100]);
+  const sharp = new Uint8Array([0, 255, 255, 0]);
+  assert.equal(estimateFrameSharpness(flat, 2, 2), 0);
+  assert.ok(estimateFrameSharpness(sharp, 2, 2) > 10000);
+
+  const p1 = new Uint8Array([20, 20, 20, 20]);
+  const p2 = new Uint8Array([220, 220, 220, 220]);
+  const frames = [
+    { time: 1.0, signature: p1, sharpness: 10 },
+    { time: 1.5, signature: p1, sharpness: 42 },
+    { time: 2.0, signature: p1, sharpness: 15 },
+    { time: 3.0, signature: p2, sharpness: 12 },
+    { time: 3.5, signature: p2, sharpness: 55 },
+  ];
+  const picked = selectPausePlateaus(frames, { motionThreshold: 0.05, minPlateauLength: 2 });
+  assert.deepEqual(picked.map((f) => f.time), [1.5, 3.5]);
+
+  // Short-clip fallback when no plateau reaches minPlateauLength
+  const shortPicked = selectPausePlateaus([{ time: 0.5, signature: p1, sharpness: 9 }], { minPlateauLength: 2 });
+  assert.equal(shortPicked.length, 1);
+  assert.equal(shortPicked[0].time, 0.5);
+  assert.deepEqual(selectPausePlateaus([]), []);
 });

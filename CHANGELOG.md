@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 > **Shared Context for GitHub Copilot & Contributors:** See [`docs/AUDIT_AND_FEEDBACK_LOG.md`](./docs/AUDIT_AND_FEEDBACK_LOG.md) for the complete 7.6/10 external website audit plus Antigravity's 7 additional engineering findings, [`docs/PROJECT_DOSSIER.md`](./docs/PROJECT_DOSSIER.md) for full product/market context, and [`readme.html`](./readme.html) for the plain-English user guide.
 
+## [1.7.2] - 2027-01-01
+
+Completes the **Issue #1 SEO Launch Flip** (`noindex,nofollow` removed from `index.html`) and advances **Issues #4, #5, #6, and #7** with tested helpers, an isolated Cloudflare/Stripe storefront scaffold, and GTM/trust kits (drafted via Gemini API where available and reviewed line-by-line).
+
+### Added
+- **Pause-Plateau & WebCodecs Helpers (`album-core.js`, `tests/album-core.test.js` — Issue #4):** Added `canUseWebCodecsSampler()`, `estimateFrameSharpness()`, and `selectPausePlateaus()` with unit tests (`33/33` passing).
+- **Isolated Storefront Worker Scaffold (`storefront/` — Issue #5):** Added `wrangler.toml`, `worker.js` (strict origin CORS, Stripe Checkout tiers + referral discount validation, explicit `501` R2 upload-intent guard, zero hardcoded secrets), and `README.md` with 14-day R2 lifecycle deletion setup. Keeps the free browser app strictly `connect-src 'none'`.
+- **Restoration Case Study Guide (`docs/CASE_STUDY_SUBMISSION_GUIDE.md` — Issue #6):** Copy-pasteable written photo permission template, 3-tab archetype spec, local asset rules, and JSON schema.
+- **B2B Organizer Pilot Kit (`docs/B2B_ORGANIZER_PILOT_KIT.md` — Issue #7):** White-label tier hypothesis (`$49/mo` or `$399/yr`), outreach email/DM pack for *The Photo Managers*, and 8 Pinterest pin variations.
+
+### Changed
+- **Public SEO Flip (`index.html`, `docs/LAUNCH_CHECKLIST.md` — Issue #1):** Removed `<meta name="robots" content="noindex,nofollow" />` so search engines can now index `index.html` and the 5 new landing pages.
+
 ## [1.7.1] - 2027-01-01
 
 Closes **Issue #2** and **Issue #3** ahead of the Public Launch SEO flip (**Issue #1**), drafted via Gemini API (`gemini-3-flash-preview`), reviewed, and verified in headless Playwright (`412×915`).

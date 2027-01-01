@@ -337,3 +337,80 @@ export function checkStorageQuotaWarning(usage, quota, threshold = 0.85) {
   }
   return { warn: false, ratio, message: "" };
 }
+
+export function canUseWebCodecsSampler() {
+  return typeof globalThis.VideoDecoder === "function"
+    && typeof globalThis.EncodedVideoChunk === "function";
+}
+
+export function estimateFrameSharpness(signature, width, height) {
+  const w = Math.floor(Number(width) || 0);
+  const h = Math.floor(Number(height) || 0);
+  if (!signature || w < 2 || h < 2 || signature.length < w * h) return 0;
+  let sumSq = 0;
+  let count = 0;
+  for (let y = 0; y < h; y += 1) {
+    const rowOffset = y * w;
+    for (let x = 0; x < w; x += 1) {
+      const idx = rowOffset + x;
+      const cur = Number(signature[idx]) || 0;
+      if (x + 1 < w) {
+        const dx = cur - (Number(signature[idx + 1]) || 0);
+        sumSq += dx * dx;
+        count += 1;
+      }
+      if (y + 1 < h) {
+        const dy = cur - (Number(signature[idx + w]) || 0);
+        sumSq += dy * dy;
+        count += 1;
+      }
+    }
+  }
+  return count ? sumSq / count : 0;
+}
+
+export function selectPausePlateaus(
+  frames,
+  { motionThreshold = 0.045, minPlateauLength = 2, maxSelected = 80 } = {},
+) {
+  if (!Array.isArray(frames) || frames.length === 0) return [];
+  const sorted = [...frames].sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0));
+  const groups = [];
+  let current = [sorted[0]];
+  for (let i = 1; i < sorted.length; i += 1) {
+    const prev = sorted[i - 1];
+    const curr = sorted[i];
+    if (meanFrameDifference(prev.signature, curr.signature) <= motionThreshold) {
+      current.push(curr);
+    } else {
+      groups.push(current);
+      current = [curr];
+    }
+  }
+  groups.push(current);
+
+  const pickBest = (group) => {
+    const mid = Math.floor(group.length / 2);
+    let best = group[mid];
+    let bestScore = Number.isFinite(Number(best.sharpness)) ? Number(best.sharpness) : -Infinity;
+    for (const frame of group) {
+      const score = Number.isFinite(Number(frame.sharpness)) ? Number(frame.sharpness) : -Infinity;
+      if (score > bestScore) {
+        best = frame;
+        bestScore = score;
+      }
+    }
+    return best;
+  };
+
+  let qualifying = groups.filter((g) => g.length >= minPlateauLength);
+  if (!qualifying.length) {
+    const longest = groups.reduce((a, b) => (b.length > a.length ? b : a), groups[0]);
+    qualifying = [longest];
+  }
+
+  return qualifying
+    .map(pickBest)
+    .sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0))
+    .slice(0, Math.max(1, maxSelected));
+}

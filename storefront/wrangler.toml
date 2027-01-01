@@ -1,0 +1,12 @@
+name = "shelfkeep-storefront"
+compatibility_date = "2026-01-01"
+main = "worker.js"
+
+[[r2_buckets]]
+binding = "INTAKE_BUCKET"
+bucket_name = "shelfkeep-private-intake"
+
+# Required Secrets (set via `wrangler secret put` — never commit values):
+# STRIPE_SECRET_KEY: Stripe Secret API Key (sk_test_... or sk_live_...)
+# STRIPE_WEBHOOK_SECRET: Stripe Webhook Signing Secret (whsec_...)
+# ALLOWED_ORIGIN: Exact storefront origin (e.g., https://good-enough-productions.github.io)

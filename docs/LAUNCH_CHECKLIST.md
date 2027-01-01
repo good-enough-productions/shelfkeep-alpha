@@ -4,10 +4,10 @@ Use this single, diffable checklist when exiting **Public Beta** and opening She
 
 ## 1. Two-Line SEO Flip
 
-- [ ] **`index.html`:** Remove `<meta name="robots" content="noindex,nofollow" />` (and its beta gate comment) — *intentionally held pending owner "Go Public" approval (Issue #1)*.
-- [x] **`robots.txt`:** Verify `Allow: /` and `Sitemap: https://good-enough-productions.github.io/shelfkeep-alpha/sitemap.xml` are active (comment clarified on 2027-01-01).
+- [x] **`index.html`:** Removed `<meta name="robots" content="noindex,nofollow" />` (and its beta gate comment) — flipped live on 2027-01-01 (Issue #1).
+- [x] **`robots.txt`:** Verified `Allow: /` and `Sitemap: https://good-enough-productions.github.io/shelfkeep-alpha/sitemap.xml` are active (comment clarified on 2027-01-01).
 - [x] **JSON-LD & Meta Verification:** Confirmed `WebApplication` (`softwareVersion: "1.7.0"`) and `FAQPage` schema in `index.html` match visible page copy and pricing.
-- [ ] **Post-Flip:** Submit `sitemap.xml` in Google Search Console and verify `og-preview.png` renders in social link previews.
+- [ ] **Post-Flip (manual):** Submit `sitemap.xml` in Google Search Console and verify `og-preview.png` renders in social link previews.
 
 ## 2. Pricing Anchor & Conversion Copy
 
