@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ShelfKeep Public Beta v1.7.0 — Plain-English Guide</title>
+  <title>ShelfKeep Public Beta v1.8.0 — Plain-English Guide</title>
   <meta name="robots" content="noindex,nofollow" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; object-src 'none';" />
   <meta name="description" content="Turn physical keepsakes—old photo albums, kids' drawings, handwritten recipe cards, and loose prints—into a private digital album you can flip through and save as one offline HTML file, 100% inside your browser." />
@@ -95,7 +95,7 @@
 <div class="wrap">
   <header>
     <p class="eyebrow">Good Enough Productions · Plain-English Guide</p>
-    <h1>ShelfKeep Public Beta v1.7.0</h1>
+    <h1>ShelfKeep Public Beta v1.8.0</h1>
     <p class="lead">Turn physical keepsakes—old photo albums, kids&rsquo; drawings, handwritten recipe cards, and loose prints—into a private digital album you can flip through and save as one offline HTML file, 100% inside your browser.</p>
     <div class="links">
       <a class="btn btn-primary" href="./index.html" title="Open the local ShelfKeep Beta app">Back to ShelfKeep</a>
@@ -106,6 +106,16 @@
     <h2 style="margin-top:0;">How Privacy Is Enforced (<code>connect-src 'none'</code>)</h2>
     <p>ShelfKeep does not just promise privacy—it lets your browser enforce it. The page ships with a strict Content Security Policy (<code>connect-src 'none'; form-action 'none'; object-src 'none'</code>), which tells the browser to block outgoing uploads, trackers, analytics, and API calls from this tab.</p>
     <p style="margin-bottom:0;color:var(--muted);font-size:14px;"><strong>Verify it yourself:</strong> Press <code>F12</code>, open the <strong>Network</strong> tab, and build an album or sample album. You will see zero photo or video uploads leave your device. If you check <em>&ldquo;Keep this album in this browser&rdquo;</em>, it stays only in local IndexedDB on your device until you click <strong>Start over</strong>.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;">What&rsquo;s New in v1.8.0</h2>
+    <ul>
+      <li><strong>Rotate 90&deg; button:</strong> Fix sideways portrait video pans in one click right inside the workspace or exported offline HTML viewer (per-photo and global). Saved in exported JSON and browser <code>localStorage</code>.</li>
+      <li><strong>Granite countertop cover guard:</strong> Skips muddy neutral-gray tabletops and samples album cover colors from inside the cropped artwork instead.</li>
+      <li><strong>Skin-tone hand filter:</strong> Penalizes pause frames with fingers reaching in so ShelfKeep automatically picks the cleaner adjacent video frame.</li>
+      <li><strong>BYO-AI caption prompt &amp; import:</strong> Copy a ready-made prompt for Gemini or local Ollama (<code>gemma4</code>), then paste the returned JSON array to populate keepsake titles and handwritten transcriptions offline (<code>connect-src 'none'</code>).</li>
+    </ul>
   </div>
 
   <h2>Live vs. Roadmap Status</h2>
@@ -119,6 +129,16 @@
         </tr>
       </thead>
       <tbody>
+        <tr>
+          <td>Rotate 90&deg;, granite cover guard &amp; hand filter</td>
+          <td>One-click per-photo and global 90&deg; rotation in workspace thumbnails, lightbox, and exported HTML; neutral-gray countertop guard pulling cover color from cropped artwork; edge-weighted skin-tone filter on video pause plateaus.</td>
+          <td><span class="pill live">Live in v1.8.0</span></td>
+        </tr>
+        <tr>
+          <td>BYO-AI caption prompt &amp; JSON import</td>
+          <td>Copy a ready-made prompt and import a JSON array of titles and handwritten transcriptions from Gemini or local Ollama (<code>gemma4</code>) without breaking <code>connect-src 'none'</code> zero-upload privacy.</td>
+          <td><span class="pill live">Live in v1.8.0</span></td>
+        </tr>
         <tr>
           <td>Local photo, folder &amp; video builder</td>
           <td>Normalize up to 250 images (2 GB batch), sort folders naturally, or sample up to 80 stable frames from an MP4, WebM, or browser-readable MOV video (up to 3 GB).</td>
@@ -165,9 +185,9 @@
           <td><span class="pill live">Live in v1.3.0</span></td>
         </tr>
         <tr>
-          <td>Pre-launch SEO foundations</td>
-          <td>Canonical tag, OpenGraph (<code>og-preview.png</code>), Twitter Card, <code>WebApplication</code> &amp; <code>FAQPage</code> JSON-LD, and <code>sitemap.xml</code> ready to flip live.</td>
-          <td><span class="pill road">Noindex Gate</span></td>
+          <td>Public SEO indexing &amp; 5 landing pages</td>
+          <td><code>noindex,nofollow</code> removed from <code>index.html</code> (Issue #1); canonical tag, OpenGraph (<code>og-preview.png</code>), <code>WebApplication</code>/<code>FAQPage</code>/<code>HowTo</code> JSON-LD, <code>sitemap.xml</code>, and 5 keepsake landing pages live.</td>
+          <td><span class="pill live">Live in v1.7.2</span></td>
         </tr>
         <tr>
           <td>Human True Twin &amp; Colab v3.0 Restoration</td>
@@ -206,7 +226,7 @@
         </tr>
         <tr>
           <td>Public roadmap backlog</td>
-          <td>Tracked as GitHub Issues (#1–#7) on <code>good-enough-productions/shelfkeep-alpha</code>.</td>
+          <td>Tracked as GitHub Issues (#1–#27 closed) on <code>good-enough-productions/shelfkeep-alpha</code>.</td>
           <td><span class="pill live">Live</span></td>
         </tr>
       </tbody>
@@ -225,7 +245,7 @@
     </ul>
   </div>
 
-  <p class="meta">ShelfKeep Public Beta v1.7.0 · Built by Good Enough Productions · Zero external scripts, fonts, or analytics.</p>
+  <p class="meta">ShelfKeep Public Beta v1.8.0 · Built by Good Enough Productions · Zero external scripts, fonts, or analytics.</p>
 </div>
 </body>
 </html>

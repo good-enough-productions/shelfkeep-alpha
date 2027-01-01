@@ -1260,6 +1260,11 @@ function styleForTemplate(templateId) {
   return `--book-cover:${template.cover};--paper:${template.paper};--accent:${template.accent};`;
 }
 
+function itemRotationStyle(item) {
+  const rot = normalizeRotation(item?.rotation);
+  return rot ? ` style="transform:rotate(${rot}deg)"` : "";
+}
+
 function printMarkup(item, index) {
   const caption = item.caption ? `<span class="print-caption">${escapeHtml(item.caption)}</span>` : "";
   return `
@@ -1271,7 +1276,7 @@ function printMarkup(item, index) {
       title="Open ${escapeHtml(item.title)}"
     >
       <span class="print-mat">
-        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy"${itemRotationStyle(item)} />
         <span class="photo-corners" aria-hidden="true"></span>
       </span>
       ${caption}
@@ -1302,7 +1307,7 @@ function scanPageMarkup(item, side, pageNumber) {
   return `
     <section class="album-page ${side}" data-count="1">
       <button type="button" class="scan-page-button" title="Open this page scan full size or add notes" data-open-item="${escapeHtml(item.id)}">
-        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" />
+        <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}"${itemRotationStyle(item)} />
       </button>
       <span class="page-number">${pageNumber}</span>
     </section>
@@ -1394,7 +1399,7 @@ function renderStage() {
     elements.stage.innerHTML = `
       <div class="photo-focus">
         <button type="button" title="Open this photo to edit its title or story note" data-open-item="${escapeHtml(item.id)}">
-          <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" />
+          <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}"${itemRotationStyle(item)} />
         </button>
         <h3>${escapeHtml(item.title)}</h3>
         <p>${escapeHtml(item.caption || item.sourceName || "")}</p>
@@ -1442,7 +1447,7 @@ function renderIndex() {
   const isMounted = album?.layout === "mounted";
   elements.indexList.innerHTML = items.map((item, index) => `
     <button type="button" class="index-item" title="Open ${escapeHtml(item.title)} in the photo viewer" data-index-item="${escapeHtml(item.id)}">
-      <img src="${escapeHtml(item.url)}" alt="" loading="lazy" />
+      <img src="${escapeHtml(item.url)}" alt="" loading="lazy"${itemRotationStyle(item)} />
       <span class="index-copy">
         <strong>#${String(index + 1).padStart(2, "0")} - ${escapeHtml(item.title)}</strong>
         <span>${escapeHtml(item.caption || (isMounted ? (item.sourceName || item.pageLabel) : (item.pageLabel || item.sourceName)) || "")}</span>
@@ -1521,7 +1526,7 @@ function renderCuration() {
   const disableRemove = items.length <= 1;
   elements.curationList.innerHTML = items.map((item, index) => `
     <article class="curation-card">
-      <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+      <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy"${itemRotationStyle(item)} />
       <div class="curation-meta">
         <strong>#${String(index + 1).padStart(2, "0")} - ${escapeHtml(item.title)}</strong>
         <span>${escapeHtml(item.sourceName || item.pageLabel || "")}</span>
@@ -2054,7 +2059,7 @@ function showSearchResults(query) {
   elements.searchResults.hidden = false;
   const cards = matches.map((item) => `
     <button type="button" class="search-result-card" title="Jump to ${escapeHtml(item.title)}" data-search-item="${escapeHtml(item.id)}">
-      <img src="${escapeHtml(item.url)}" alt="" loading="lazy" />
+      <img src="${escapeHtml(item.url)}" alt="" loading="lazy"${itemRotationStyle(item)} />
       <span>${escapeHtml(item.title)}</span>
     </button>
   `).join("");
@@ -2156,6 +2161,9 @@ async function rotateCurrentPhoto() {
   state.album.updatedAt = new Date().toISOString();
   renderPhotoDialog();
   renderStage();
+  renderIndex();
+  renderCuration();
+  if (elements.search.value.trim()) showSearchResults(elements.search.value);
   if (state.album.sourceType !== "sample") await persistOrNotify();
   showToast(`Rotated photo to ${item.rotation}\u00b0.`);
 }
