@@ -5,11 +5,13 @@ import {
   TEMPLATES,
   buildShareWarningText,
   buildViewEntries,
+  canUseWebCodecsSampler,
   chooseTemplate,
   countHeicFiles,
   detectVideoCodecHint,
   escapeHtml,
   estimateExportBytes,
+  estimateFrameSharpness,
   formatBytes,
   formatVideoPreflight,
   friendlyAlbumTitle,
@@ -17,6 +19,7 @@ import {
   meanFrameDifference,
   sampleFrameTimes,
   searchItems,
+  selectPausePlateaus,
   slugify,
   sortPhotoFiles,
   titleFromFilename,
@@ -594,6 +597,7 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
         }
       }
       const sharpness = signatureSharpness(secondSignature);
+      const plateauSharpness = estimateFrameSharpness(secondSignature, 24, 16) || sharpness;
       const needsReview = motion >= 0.06 || sharpness < 0.025;
       const sceneChange = previousSignature ? meanFrameDifference(previousSignature, secondSignature) : 1;
       const stableEnough = motion < 0.085;
@@ -633,6 +637,8 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
           timestamp: sampleTime,
           motion,
           sharpness,
+          plateauSharpness,
+          signature: new Uint8Array(secondSignature),
           needsReview,
           blob: await canvasBlob(canvas, "image/jpeg", 0.89),
           width: canvas.width,
@@ -649,6 +655,8 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
           timestamp: sampleTime,
           motion,
           sharpness,
+          plateauSharpness,
+          signature: new Uint8Array(secondSignature),
           needsReview: true,
           blob: await canvasBlob(canvas, "image/jpeg", 0.89),
           width: canvas.width,
@@ -662,8 +670,20 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
       throw new Error("No stable video frames were readable. Film with a short pause on each page and try again.");
     }
 
+    // Group near-identical consecutive pause frames and keep the sharpest frame per plateau.
+    const samplerMode = canUseWebCodecsSampler() ? "webcodecs-ready" : "htmlvideo";
+    const dedupedCandidates = candidates.length > 2
+      ? selectPausePlateaus(
+          candidates.map((c) => ({ ...c, time: c.timestamp, sharpness: c.plateauSharpness })),
+          { motionThreshold: 0.032, minPlateauLength: 1, maxSelected: MAX_VIDEO_SAMPLES },
+        )
+      : candidates;
+    const effectiveCandidates = dedupedCandidates.length ? dedupedCandidates : candidates;
+
     const effectiveContentType = (contentType === "auto" && coverTheme?.isLikelyCover) ? "album" : contentType;
-    const pages = (candidates.length > 1 && coverTheme?.isLikelyCover) ? candidates.slice(1) : candidates;
+    const pages = (effectiveCandidates.length > 1 && coverTheme?.isLikelyCover)
+      ? effectiveCandidates.slice(1)
+      : effectiveCandidates;
     if (!cover) cover = pages[0];
 
     if (autoCrop && analysisCanvas) {
@@ -782,6 +802,7 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
           items: croppedItems,
           sampledFrames: times.length,
           duration: video.duration,
+          samplerMode,
         };
       }
     }
@@ -793,6 +814,7 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
       items: pages,
       sampledFrames: times.length,
       duration: video.duration,
+      samplerMode,
     };
   } finally {
     releaseCanvas(canvas);
@@ -2273,6 +2295,30 @@ function bindEvents() {
   elements.intakeSample?.addEventListener("click", () => void loadSampleAlbum());
   elements.restoreSlider?.addEventListener("input", () => {
     elements.restoreCompare?.style.setProperty("--split", `${elements.restoreSlider.value}%`);
+  });
+  const caseTabs = Array.from(document.querySelectorAll(".restore-case-tabs [data-case]"));
+  const caseDesc = document.getElementById("restore-case-desc");
+  const beforeImg = elements.restoreCompare?.querySelector(".restore-before");
+  const caseFilters = {
+    "magnetic-glare": "none",
+    "fold-crease": "contrast(0.88) sepia(0.28) brightness(1.06)",
+    "color-cast": "hue-rotate(-26deg) saturate(0.65) sepia(0.22)",
+  };
+  caseTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const id = tab.getAttribute("data-case") || "magnetic-glare";
+      caseTabs.forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle("is-active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      if (caseDesc) caseDesc.textContent = tab.getAttribute("data-desc") || "";
+      if (beforeImg) beforeImg.style.filter = caseFilters[id] || "none";
+      if (elements.restoreSlider) {
+        elements.restoreSlider.value = "50";
+        elements.restoreCompare?.style.setProperty("--split", "50%");
+      }
+    });
   });
   elements.openInquiry?.addEventListener("click", () => {
     state.lastDialogTrigger = document.activeElement;

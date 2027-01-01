@@ -344,3 +344,15 @@ test("canUseWebCodecsSampler, estimateFrameSharpness, and selectPausePlateaus wo
   assert.equal(shortPicked[0].time, 0.5);
   assert.deepEqual(selectPausePlateaus([]), []);
 });
+
+test("portable export supports optional B2B whiteLabel footer branding", () => {
+  const html = buildPortableAlbumDocument({
+    title: "Client Album",
+    whiteLabel: { studioName: "Harbor Photo Co", studioUrl: "https://harbor.example" },
+    items: [{ id: "1", title: "Photo 1", dataUrl: "data:image/jpeg;base64,AA==" }],
+  });
+  assert.ok(html.includes("Curated by"));
+  assert.ok(html.includes("Harbor Photo Co"));
+  assert.ok(html.includes('href="https://harbor.example"'));
+  assert.ok(!html.includes("Made privately with"));
+});

@@ -489,7 +489,12 @@
         <div>
           <p class="eyebrow">Restoration preview</p>
           <h3>See what restoration can do</h3>
-          <p>Slide to preview border cleanup, glare repair, color recovery, and identity-lock QA (100% synthetic demo - zero real family photos).</p>
+          <p id="restore-case-desc">Slide to preview border cleanup, glare repair, color recovery, and identity-lock QA (100% synthetic demo - zero real family photos). Replace with permissioned real prints per <code>docs/CASE_STUDY_SUBMISSION_GUIDE.md</code>.</p>
+          <div class="restore-case-tabs" role="tablist" aria-label="Restoration case study previews">
+            <button type="button" class="button button-quiet is-active" role="tab" aria-selected="true" data-case="magnetic-glare" data-desc="Preview plastic-sheet glare reduction and yellowed adhesive border cleanup on sticky magnetic album pages (synthetic preview)." title="Preview the Magnetic Album Glare restoration archetype">Magnetic glare</button>
+            <button type="button" class="button button-quiet" role="tab" aria-selected="false" data-case="fold-crease" data-desc="Preview physical fold-crease and tear recovery with Identity-Lock QA keeping facial features authentic (synthetic preview)." title="Preview the Fold Crease recovery archetype">Fold crease</button>
+            <button type="button" class="button button-quiet" role="tab" aria-selected="false" data-case="color-cast" data-desc="Preview 40-year magenta/cyan fading correction and shadow detail recovery (synthetic preview)." title="Preview the Faded Color Cast restoration archetype">Faded color cast</button>
+          </div>
         </div>
         <div class="restore-compare" id="restore-compare" style="--split: 50%;">
           <img class="restore-img restore-after" src="./assets/restoration-after.jpg" width="960" height="640" loading="lazy" decoding="async" alt="Synthetic restored coastal photo without glare or borders" />

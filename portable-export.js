@@ -32,6 +32,12 @@ export function buildPortableAlbumDocument(album) {
   const serialized = safeJsonForHtml(portable);
   const palette = safeJsonForHtml(template);
   const pageTitle = escapeHtml(title);
+  const wlStudio = typeof album?.whiteLabel?.studioName === "string" ? album.whiteLabel.studioName.trim() : "";
+  const wlUrlRaw = typeof album?.whiteLabel?.studioUrl === "string" ? album.whiteLabel.studioUrl.trim() : "";
+  const wlUrlSafe = /^https?:\/\//i.test(wlUrlRaw) ? escapeHtml(wlUrlRaw) : "";
+  const footerHtml = wlStudio
+    ? `Curated by ${wlUrlSafe ? `<a href="${wlUrlSafe}" target="_blank" rel="noreferrer" title="Visit ${escapeHtml(wlStudio)}">${escapeHtml(wlStudio)}</a>` : `<strong>${escapeHtml(wlStudio)}</strong>`} &mdash; private offline album. Photos are embedded in this file; share it only with people you trust.`
+    : `Made privately with <a href="https://good-enough-productions.github.io/shelfkeep-alpha/" target="_blank" rel="noreferrer" title="Build your own private offline family album free">ShelfKeep</a> (Good Enough Productions) &mdash; build your own offline album free, zero uploads. Photos are embedded in this file; share it only with people you trust.`;
 
   return `<!doctype html>
 <html lang="en">
@@ -101,7 +107,7 @@ export function buildPortableAlbumDocument(album) {
       <div id="index" class="index-list"></div>
     </details>
   </main>
-  <footer>Made privately with <a href="https://good-enough-productions.github.io/shelfkeep-alpha/" target="_blank" rel="noreferrer" title="Build your own private offline family album free">ShelfKeep</a> (Good Enough Productions) &mdash; build your own offline album free, zero uploads. Photos are embedded in this file; share it only with people you trust.</footer>
+  <footer>${footerHtml}</footer>
   <dialog id="lightbox" aria-labelledby="lb-title"><div class="lb"><div id="lb-media"></div><h2 id="lb-title"></h2><p id="lb-caption"></p><button id="lb-prev" aria-label="Previous photo" title="Show the previous photo">&larr;</button><button id="lb-close" title="Close this photo and return to the album">Close</button><button id="lb-next" aria-label="Next photo" title="Show the next photo">&rarr;</button></div></dialog>
   <script id="album-data" type="application/json">${serialized}</script>
   <script>
