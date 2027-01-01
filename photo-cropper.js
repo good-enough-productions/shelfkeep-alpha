@@ -479,8 +479,9 @@ function estimateTabletopColor(rgba, lumas, sats, width, height, p20, p85) {
     const l = lumas[p];
     const s = sats[p];
     if (isWarmTable) {
-      // On warm/oak tables, never flag neutral black marker ink inside drawings as tabletop.
-      if (s >= 0.20 && (r - b) >= Math.max(16, tableRB * 0.40) && l < Math.max(185, p85 - 6)) {
+      // On warm/oak tables, never flag neutral black marker ink or bright saturated red/pink craft paper as tabletop.
+      const isVividCraft = s >= 0.55 && (r - g) >= 70 && r >= 170;
+      if (!isVividCraft && s >= 0.20 && (r - b) >= Math.max(16, tableRB * 0.40) && l < Math.max(185, p85 - 6)) {
         return true;
       }
       return false;

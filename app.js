@@ -623,9 +623,9 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
       } finally {
         releaseCanvas(skinCanvas);
       }
-      const needsReview = motion >= 0.06 || sharpness < 0.025 || skinToneRatio >= 0.14;
+      const needsReview = motion >= 0.08 || sharpness < 0.025 || skinToneRatio >= 0.05;
       const sceneChange = previousSignature ? meanFrameDifference(previousSignature, secondSignature) : 1;
-      const stableEnough = motion < 0.085;
+      const stableEnough = motion < 0.095;
       const changedEnough = sceneChange > 0.017;
 
       if (!cover) {
@@ -746,7 +746,11 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
             continue;
           }
           pagesProcessed += 1;
-          const detected = detectPrintBoxes(imageData.data, analysisCanvas.width, analysisCanvas.height, { contentType: effectiveContentType });
+          const isLooseFrame = effectiveContentType === "loose"
+            || (effectiveContentType === "auto" && isLikelyTabletopFrame(imageData.data, analysisCanvas.width, analysisCanvas.height));
+          const detected = detectPrintBoxes(imageData.data, analysisCanvas.width, analysisCanvas.height, {
+            contentType: isLooseFrame ? "loose" : effectiveContentType,
+          });
           if (detected.length && (!coverTheme || coverTheme.isNeutralFallback)) {
             const cropTheme = sampleCoverThemeFromBox(imageData.data, analysisCanvas.width, analysisCanvas.height, detected[0]);
             if (cropTheme && !cropTheme.isNeutralFallback) {
@@ -767,11 +771,42 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
                 workCanvas, cb.sx, cb.sy, cb.sw, cb.sh, 0, 0, cropCheckCanvas.width, cropCheckCanvas.height,
               );
               const sig = captureSignature(cropCheckCanvas, cropSigCanvas);
-              if (croppedItems.length > 0 && acceptedCropSignatures.some((prev) => meanFrameDifference(prev, sig) < 0.085)) {
+              const cropSkin = (() => {
+                try {
+                  const sc = document.createElement("canvas");
+                  sc.width = 72;
+                  sc.height = 72;
+                  const sCtx = sc.getContext("2d", { willReadFrequently: true });
+                  sCtx.drawImage(cropCheckCanvas, 0, 0, 72, 72);
+                  const sd = sCtx.getImageData(0, 0, 72, 72);
+                  releaseCanvas(sc);
+                  return estimateSkinToneRatio(sd.data, 72, 72);
+                } catch {
+                  return 0;
+                }
+              })();
+              const dupEntry = acceptedCropSignatures.find((prev) => meanFrameDifference(prev.sig, sig) < 0.075);
+              if (dupEntry) {
+                // If this duplicate view is cleaner (fewer fingers/skin pixels), replace the previous crop!
+                if (cropSkin + 0.012 < dupEntry.skinToneRatio) {
+                  const region = await cropCanvasRegion(workCanvas, cb, 0.89);
+                  croppedItems[dupEntry.itemIdx] = {
+                    ...croppedItems[dupEntry.itemIdx],
+                    pageLabel: timeLabel,
+                    sourceName: `${page.sourceName} (crop ${cIdx + 1})`,
+                    timestamp: page.timestamp,
+                    motion: page.motion,
+                    sharpness: page.sharpness,
+                    needsReview: page.needsReview,
+                    ...region,
+                  };
+                  dupEntry.sig = sig;
+                  dupEntry.skinToneRatio = cropSkin;
+                }
                 continue;
               }
-              acceptedCropSignatures.push(sig);
               const region = await cropCanvasRegion(workCanvas, cb, 0.89);
+              acceptedCropSignatures.push({ sig, skinToneRatio: cropSkin, itemIdx: croppedItems.length });
               croppedItems.push({
                 id: createId("crop"),
                 title: `Album photo ${croppedItems.length + 1}`,
