@@ -11,8 +11,11 @@ import {
   canUseWebCodecsSampler,
   checkStorageQuotaWarning,
   chooseTemplate,
+  compareCropFingerprints,
   countHeicFiles,
+  createCropFingerprint,
   detectVideoCodecHint,
+  dhashDistance,
   estimateExportBytes,
   estimateFrameSharpness,
   formatVideoPreflight,
@@ -414,4 +417,55 @@ test("buildAiCaptionPrompt and applyAiCaptions enrich items offline", () => {
   const bad = applyAiCaptions(album.items, "not json");
   assert.equal(bad.updatedCount, 0);
   assert.ok(bad.error.includes("Invalid JSON"));
+});
+
+test("perceptual crop fingerprints collapse shifted dupes and keep distinct pastel cards separate", () => {
+  const makeBuf = (w, h, r, g, b) => {
+    const buf = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i += 1) {
+      const o = i * 4;
+      buf[o] = r; buf[o + 1] = g; buf[o + 2] = b; buf[o + 3] = 255;
+    }
+    return buf;
+  };
+  const rect = (buf, w, h, x, y, rw, rh, r, g, b) => {
+    for (let yy = Math.max(0, y); yy < Math.min(h, y + rh); yy += 1) {
+      for (let xx = Math.max(0, x); xx < Math.min(w, x + rw); xx += 1) {
+        const o = (yy * w + xx) * 4;
+        buf[o] = r; buf[o + 1] = g; buf[o + 2] = b;
+      }
+    }
+  };
+
+  // Detailed drawing A + shifted copy A' (4px shift on 80x80)
+  const a = makeBuf(80, 80, 244, 242, 238);
+  rect(a, 80, 80, 10, 12, 24, 56, 35, 70, 150);
+  rect(a, 80, 80, 42, 20, 26, 20, 210, 65, 55);
+  rect(a, 80, 80, 44, 48, 22, 18, 40, 155, 85);
+
+  const aShifted = makeBuf(80, 80, 244, 242, 238);
+  rect(aShifted, 80, 80, 14, 15, 24, 56, 35, 70, 150);
+  rect(aShifted, 80, 80, 46, 23, 26, 20, 210, 65, 55);
+  rect(aShifted, 80, 80, 48, 51, 22, 18, 40, 155, 85);
+
+  const fpA = createCropFingerprint(a, 80, 80);
+  const fpAShifted = createCropFingerprint(aShifted, 80, 80);
+  assert.equal(dhashDistance(fpA.dhash, fpA.dhash), 0);
+  assert.equal(compareCropFingerprints(fpA, fpA).isDuplicate, true);
+  assert.equal(compareCropFingerprints(fpA, fpAShifted).isDuplicate, true);
+
+  // Two distinct mostly-white pastel cards (pink scribble vs light blue/yellow sheet)
+  const pinkCard = makeBuf(80, 60, 242, 240, 236);
+  rect(pinkCard, 80, 60, 18, 16, 44, 28, 228, 175, 180);
+  rect(pinkCard, 80, 60, 24, 22, 32, 4, 195, 82, 92);
+
+  const blueYellowCard = makeBuf(80, 60, 242, 240, 236);
+  rect(blueYellowCard, 80, 60, 6, 8, 28, 44, 185, 212, 236);
+  rect(blueYellowCard, 80, 60, 48, 34, 24, 18, 242, 230, 165);
+
+  const fpPink = createCropFingerprint(pinkCard, 80, 60);
+  const fpBlue = createCropFingerprint(blueYellowCard, 80, 60);
+  assert.equal(compareCropFingerprints(fpPink, fpBlue).isDuplicate, false);
+  assert.equal(compareCropFingerprints(fpA, fpPink).isDuplicate, false);
+  assert.equal(compareCropFingerprints(null, fpPink).isDuplicate, false);
 });

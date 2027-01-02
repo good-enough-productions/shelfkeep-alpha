@@ -490,3 +490,328 @@ export function selectPausePlateaus(
     .sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0))
     .slice(0, Math.max(1, maxSelected));
 }
+
+function boxDownsampleRgb(rgba, srcW, srcH, dstW, dstH) {
+  const rgb = new Float32Array(dstW * dstH * 3);
+  const scaleX = srcW / dstW;
+  const scaleY = srcH / dstH;
+  for (let dy = 0; dy < dstH; dy += 1) {
+    const sy0 = dy * scaleY;
+    const sy1 = Math.min(srcH, (dy + 1) * scaleY);
+    const iy0 = Math.floor(sy0);
+    const iy1 = Math.min(srcH - 1, Math.floor(sy1 - 1e-6));
+    for (let dx = 0; dx < dstW; dx += 1) {
+      const sx0 = dx * scaleX;
+      const sx1 = Math.min(srcW, (dx + 1) * scaleX);
+      const ix0 = Math.floor(sx0);
+      const ix1 = Math.min(srcW - 1, Math.floor(sx1 - 1e-6));
+      let sr = 0;
+      let sg = 0;
+      let sb = 0;
+      let count = 0;
+      for (let y = iy0; y <= iy1; y += 1) {
+        const row = y * srcW;
+        for (let x = ix0; x <= ix1; x += 1) {
+          const o = (row + x) * 4;
+          sr += rgba[o];
+          sg += rgba[o + 1];
+          sb += rgba[o + 2];
+          count += 1;
+        }
+      }
+      const d = (dy * dstW + dx) * 3;
+      const inv = count > 0 ? 1 / count : 0;
+      rgb[d] = sr * inv;
+      rgb[d + 1] = sg * inv;
+      rgb[d + 2] = sb * inv;
+    }
+  }
+  return rgb;
+}
+
+function rgbToLumaArray(rgb, count) {
+  const luma = new Float32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    const o = i * 3;
+    luma[i] = rgb[o] * 0.2126 + rgb[o + 1] * 0.7152 + rgb[o + 2] * 0.0722;
+  }
+  return luma;
+}
+
+function computeGradMag(luma, w, h) {
+  const gw = Math.max(1, w - 1);
+  const gh = Math.max(1, h - 1);
+  const out = new Float32Array(gw * gh);
+  for (let y = 0; y < gh; y += 1) {
+    const r0 = y * w;
+    const r1 = (y + 1) * w;
+    const go = y * gw;
+    for (let x = 0; x < gw; x += 1) {
+      const gx = luma[r0 + x + 1] - luma[r0 + x];
+      const gy = luma[r1 + x] - luma[r0 + x];
+      out[go + x] = Math.hypot(gx, gy);
+    }
+  }
+  return { data: out, w: gw, h: gh };
+}
+
+function computeDhashFromLuma(luma9x8) {
+  const bits = new Uint8Array(64);
+  for (let y = 0; y < 8; y += 1) {
+    const row = y * 9;
+    const out = y * 8;
+    for (let x = 0; x < 8; x += 1) {
+      bits[out + x] = luma9x8[row + x + 1] > luma9x8[row + x] ? 1 : 0;
+    }
+  }
+  return bits;
+}
+
+export function dhashDistance(leftBits, rightBits) {
+  if (!leftBits || !rightBits || leftBits.length !== rightBits.length) return 64;
+  let dist = 0;
+  for (let i = 0; i < leftBits.length; i += 1) {
+    if (leftBits[i] !== rightBits[i]) dist += 1;
+  }
+  return dist;
+}
+
+function sliceRegion(arr, w, h, channels, x0, y0, rw, rh) {
+  const out = new Float32Array(rw * rh * channels);
+  for (let y = 0; y < rh; y += 1) {
+    const srcStart = ((y0 + y) * w + x0) * channels;
+    const dstStart = y * rw * channels;
+    out.set(arr.subarray(srcStart, srcStart + rw * channels), dstStart);
+  }
+  return out;
+}
+
+function downsampleRgbGrid(rgb, srcW, srcH, dstW, dstH) {
+  const out = new Float32Array(dstW * dstH * 3);
+  const scaleX = srcW / dstW;
+  const scaleY = srcH / dstH;
+  for (let dy = 0; dy < dstH; dy += 1) {
+    const iy0 = Math.floor(dy * scaleY);
+    const iy1 = Math.min(srcH - 1, Math.floor((dy + 1) * scaleY - 1e-6));
+    for (let dx = 0; dx < dstW; dx += 1) {
+      const ix0 = Math.floor(dx * scaleX);
+      const ix1 = Math.min(srcW - 1, Math.floor((dx + 1) * scaleX - 1e-6));
+      let sr = 0;
+      let sg = 0;
+      let sb = 0;
+      let c = 0;
+      for (let y = iy0; y <= iy1; y += 1) {
+        for (let x = ix0; x <= ix1; x += 1) {
+          const o = (y * srcW + x) * 3;
+          sr += rgb[o];
+          sg += rgb[o + 1];
+          sb += rgb[o + 2];
+          c += 1;
+        }
+      }
+      const d = (dy * dstW + dx) * 3;
+      const inv = c > 0 ? 1 / c : 0;
+      out[d] = sr * inv;
+      out[d + 1] = sg * inv;
+      out[d + 2] = sb * inv;
+    }
+  }
+  return out;
+}
+
+function shiftedCorrelation(rgbA, lumaA, gradA, rgbB, lumaB, gradB, w, h, maxShift = 4) {
+  const gw = gradA.w;
+  const gh = gradA.h;
+  let bestEdge = -1;
+  let bestLuma = -1;
+  let bestRgbDiff = 1;
+
+  for (let dy = -maxShift; dy <= maxShift; dy += 1) {
+    const y1a = Math.max(0, dy);
+    const y2a = Math.min(gh, gh + dy);
+    const y1b = Math.max(0, -dy);
+    if (y2a - y1a < 6) continue;
+    for (let dx = -maxShift; dx <= maxShift; dx += 1) {
+      const x1a = Math.max(0, dx);
+      const x2a = Math.min(gw, gw + dx);
+      const x1b = Math.max(0, -dx);
+      const rw = x2a - x1a;
+      const rh = y2a - y1a;
+      if (rw < 6 || rw * rh < 80) continue;
+      const n = rw * rh;
+
+      let sumEA = 0;
+      let sumEB = 0;
+      for (let y = 0; y < rh; y += 1) {
+        const oa = (y1a + y) * gw + x1a;
+        const ob = (y1b + y) * gw + x1b;
+        for (let x = 0; x < rw; x += 1) {
+          sumEA += gradA.data[oa + x];
+          sumEB += gradB.data[ob + x];
+        }
+      }
+      const meanEA = sumEA / n;
+      const meanEB = sumEB / n;
+      let numE = 0;
+      let denEA = 0;
+      let denEB = 0;
+      for (let y = 0; y < rh; y += 1) {
+        const oa = (y1a + y) * gw + x1a;
+        const ob = (y1b + y) * gw + x1b;
+        for (let x = 0; x < rw; x += 1) {
+          const da = gradA.data[oa + x] - meanEA;
+          const db = gradB.data[ob + x] - meanEB;
+          numE += da * db;
+          denEA += da * da;
+          denEB += db * db;
+        }
+      }
+      const denomE = Math.sqrt(denEA * denEB);
+      const edgeNcc = denomE > 1e-6 ? numE / denomE : 0;
+
+      if (edgeNcc > bestEdge) {
+        let sumLA = 0;
+        let sumLB = 0;
+        let rgbAbs = 0;
+        for (let y = 0; y < rh; y += 1) {
+          const oa = (y1a + y) * w + x1a;
+          const ob = (y1b + y) * w + x1b;
+          for (let x = 0; x < rw; x += 1) {
+            sumLA += lumaA[oa + x];
+            sumLB += lumaB[ob + x];
+            const ca = (oa + x) * 3;
+            const cb = (ob + x) * 3;
+            rgbAbs += Math.abs(rgbA[ca] - rgbB[cb])
+              + Math.abs(rgbA[ca + 1] - rgbB[cb + 1])
+              + Math.abs(rgbA[ca + 2] - rgbB[cb + 2]);
+          }
+        }
+        const meanLA = sumLA / n;
+        const meanLB = sumLB / n;
+        let numL = 0;
+        let denLA = 0;
+        let denLB = 0;
+        for (let y = 0; y < rh; y += 1) {
+          const oa = (y1a + y) * w + x1a;
+          const ob = (y1b + y) * w + x1b;
+          for (let x = 0; x < rw; x += 1) {
+            const da = lumaA[oa + x] - meanLA;
+            const db = lumaB[ob + x] - meanLB;
+            numL += da * db;
+            denLA += da * da;
+            denLB += db * db;
+          }
+        }
+        const denomL = Math.sqrt(denLA * denLB);
+        bestEdge = edgeNcc;
+        bestLuma = denomL > 1e-6 ? numL / denomL : 0;
+        bestRgbDiff = rgbAbs / (n * 3 * 255);
+      }
+    }
+  }
+
+  return { edgeNcc: bestEdge, lumaNcc: bestLuma, rgbDiff: bestRgbDiff };
+}
+
+export function createCropFingerprint(rgba, width, height, { fullWidth = width, fullHeight = height } = {}) {
+  if (!rgba || !width || !height || rgba.length < width * height * 4) return null;
+  const size = 32;
+  const hiSize = 48;
+  const rgb32 = boxDownsampleRgb(rgba, width, height, size, size);
+  const luma32 = rgbToLumaArray(rgb32, size * size);
+  const grad32 = computeGradMag(luma32, size, size);
+  const rgb48 = boxDownsampleRgb(rgba, width, height, hiSize, hiSize);
+  const luma9x8 = rgbToLumaArray(boxDownsampleRgb(rgba, width, height, 9, 8), 72);
+  const dhash = computeDhashFromLuma(luma9x8);
+  return {
+    w: Math.max(1, Number(fullWidth) || width),
+    h: Math.max(1, Number(fullHeight) || height),
+    aspect: Math.max(1, Number(fullWidth) || width) / Math.max(1, Number(fullHeight) || height),
+    size,
+    hiSize,
+    rgb32,
+    luma32,
+    grad32,
+    rgb48,
+    dhash,
+  };
+}
+
+export function compareCropFingerprints(a, b, options = {}) {
+  const maxShift = Math.max(0, Math.min(6, Math.trunc(Number(options.maxShift ?? 4))));
+  if (!a || !b) {
+    return { isDuplicate: false, edgeNcc: 0, lumaNcc: 0, rgbDiff: 1, dhashDist: 64, mode: "invalid" };
+  }
+  const dhashDist = dhashDistance(a.dhash, b.dhash);
+  let best = shiftedCorrelation(
+    a.rgb32, a.luma32, a.grad32,
+    b.rgb32, b.luma32, b.grad32,
+    a.size, a.size, maxShift,
+  );
+  let mode = "direct";
+
+  const ratio = Math.max(a.aspect / b.aspect, b.aspect / a.aspect);
+  const isDirectMatch = (
+    (dhashDist <= 18 && best.edgeNcc >= 0.50 && best.lumaNcc >= 0.62 && best.rgbDiff <= 0.11)
+    || (dhashDist <= 10 && best.lumaNcc >= 0.68 && best.rgbDiff <= 0.08)
+  );
+  if (isDirectMatch) {
+    return { isDuplicate: true, ...best, dhashDist, ratio, mode };
+  }
+
+  // Sliding sub-crop match for aspect-mismatched partial views (e.g., edge-clipped pan slice).
+  let bestSubDhash = 64;
+  if (ratio >= 1.22 && a.hiSize && b.hiSize) {
+    const hi = a.hiSize;
+    const pairs = [
+      { tag: "subA", full: a, part: b },
+      { tag: "subB", full: b, part: a },
+    ];
+    for (const { tag, full, part } of pairs) {
+      if (part.aspect > full.aspect) {
+        const bh = Math.max(14, Math.min(hi, Math.round(hi * (full.aspect / part.aspect))));
+        const partRgb = downsampleRgbGrid(part.rgb48, hi, hi, hi, bh);
+        const partLuma = rgbToLumaArray(partRgb, hi * bh);
+        const partGrad = computeGradMag(partLuma, hi, bh);
+        const partDhash = computeDhashFromLuma(rgbToLumaArray(downsampleRgbGrid(partRgb, hi, bh, 9, 8), 72));
+        for (let y = 0; y <= hi - bh; y += 2) {
+          const sliceRgb = sliceRegion(full.rgb48, hi, hi, 3, 0, y, hi, bh);
+          const sliceLuma = rgbToLumaArray(sliceRgb, hi * bh);
+          const sliceGrad = computeGradMag(sliceLuma, hi, bh);
+          const sc = shiftedCorrelation(sliceRgb, sliceLuma, sliceGrad, partRgb, partLuma, partGrad, hi, bh, 2);
+          if (sc.edgeNcc > best.edgeNcc) {
+            best = sc;
+            mode = `${tag}@y${y}`;
+            const sliceDhash = computeDhashFromLuma(rgbToLumaArray(downsampleRgbGrid(sliceRgb, hi, bh, 9, 8), 72));
+            bestSubDhash = dhashDistance(sliceDhash, partDhash);
+          }
+        }
+      } else {
+        const bw = Math.max(14, Math.min(hi, Math.round(hi * (part.aspect / full.aspect))));
+        const partRgb = downsampleRgbGrid(part.rgb48, hi, hi, bw, hi);
+        const partLuma = rgbToLumaArray(partRgb, bw * hi);
+        const partGrad = computeGradMag(partLuma, bw, hi);
+        const partDhash = computeDhashFromLuma(rgbToLumaArray(downsampleRgbGrid(partRgb, bw, hi, 9, 8), 72));
+        for (let x = 0; x <= hi - bw; x += 2) {
+          const sliceRgb = sliceRegion(full.rgb48, hi, hi, 3, x, 0, bw, hi);
+          const sliceLuma = rgbToLumaArray(sliceRgb, bw * hi);
+          const sliceGrad = computeGradMag(sliceLuma, bw, hi);
+          const sc = shiftedCorrelation(sliceRgb, sliceLuma, sliceGrad, partRgb, partLuma, partGrad, bw, hi, 2);
+          if (sc.edgeNcc > best.edgeNcc) {
+            best = sc;
+            mode = `${tag}@x${x}`;
+            const sliceDhash = computeDhashFromLuma(rgbToLumaArray(downsampleRgbGrid(sliceRgb, bw, hi, 9, 8), 72));
+            bestSubDhash = dhashDistance(sliceDhash, partDhash);
+          }
+        }
+      }
+    }
+  }
+
+  const isSubMatch = mode !== "direct" && bestSubDhash <= 22 && (
+    (best.edgeNcc >= 0.45 && best.lumaNcc >= 0.65 && best.rgbDiff <= 0.10)
+    || (best.edgeNcc >= 0.52 && best.lumaNcc >= 0.60 && best.rgbDiff <= 0.055)
+    || (best.edgeNcc >= 0.60 && best.lumaNcc >= 0.72 && best.rgbDiff <= 0.12)
+  );
+  return { isDuplicate: isSubMatch, ...best, dhashDist, subDhashDist: bestSubDhash, ratio, mode };
+}

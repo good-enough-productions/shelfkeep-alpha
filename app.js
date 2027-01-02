@@ -9,7 +9,9 @@ import {
   buildViewEntries,
   canUseWebCodecsSampler,
   chooseTemplate,
+  compareCropFingerprints,
   countHeicFiles,
+  createCropFingerprint,
   detectVideoCodecHint,
   escapeHtml,
   estimateExportBytes,
@@ -770,7 +772,16 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
               cropCheckCanvas.getContext("2d", { alpha: false }).drawImage(
                 workCanvas, cb.sx, cb.sy, cb.sw, cb.sh, 0, 0, cropCheckCanvas.width, cropCheckCanvas.height,
               );
-              const sig = captureSignature(cropCheckCanvas, cropSigCanvas);
+              const fpScale = Math.min(1, 128 / Math.max(cb.sw, cb.sh));
+              const fpW = Math.max(16, Math.round(cb.sw * fpScale));
+              const fpH = Math.max(16, Math.round(cb.sh * fpScale));
+              cropSigCanvas.width = fpW;
+              cropSigCanvas.height = fpH;
+              const fpCtx = cropSigCanvas.getContext("2d", { willReadFrequently: true });
+              fpCtx.drawImage(cropCheckCanvas, 0, 0, fpW, fpH);
+              const fpData = fpCtx.getImageData(0, 0, fpW, fpH);
+              const fp = createCropFingerprint(fpData.data, fpW, fpH, { fullWidth: cb.sw, fullHeight: cb.sh });
+              const cropArea = cb.sw * cb.sh;
               const cropSkin = (() => {
                 try {
                   const sc = document.createElement("canvas");
@@ -785,10 +796,14 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
                   return 0;
                 }
               })();
-              const dupEntry = acceptedCropSignatures.find((prev) => meanFrameDifference(prev.sig, sig) < 0.075);
+              const dupEntry = fp
+                ? acceptedCropSignatures.find((prev) => compareCropFingerprints(prev.fp, fp).isDuplicate)
+                : null;
               if (dupEntry) {
-                // If this duplicate view is cleaner (fewer fingers/skin pixels), replace the previous crop!
-                if (cropSkin + 0.012 < dupEntry.skinToneRatio) {
+                const cleanerHands = cropSkin + 0.012 < dupEntry.skinToneRatio && cropArea >= dupEntry.area * 0.78;
+                const fullerCrop = cropSkin <= dupEntry.skinToneRatio + 0.015 && cropArea > dupEntry.area * 1.18;
+                // Replace the previous crop when this duplicate has fewer fingers OR is meaningfully more complete.
+                if (cleanerHands || fullerCrop) {
                   const region = await cropCanvasRegion(workCanvas, cb, 0.89);
                   croppedItems[dupEntry.itemIdx] = {
                     ...croppedItems[dupEntry.itemIdx],
@@ -800,13 +815,14 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
                     needsReview: page.needsReview,
                     ...region,
                   };
-                  dupEntry.sig = sig;
+                  dupEntry.fp = fp;
                   dupEntry.skinToneRatio = cropSkin;
+                  dupEntry.area = cropArea;
                 }
                 continue;
               }
               const region = await cropCanvasRegion(workCanvas, cb, 0.89);
-              acceptedCropSignatures.push({ sig, skinToneRatio: cropSkin, itemIdx: croppedItems.length });
+              acceptedCropSignatures.push({ fp, skinToneRatio: cropSkin, area: cropArea, itemIdx: croppedItems.length });
               croppedItems.push({
                 id: createId("crop"),
                 title: `Album photo ${croppedItems.length + 1}`,
