@@ -713,15 +713,35 @@ function shiftedCorrelation(rgbA, lumaA, gradA, rgbB, lumaB, gradB, w, h, maxShi
   return { edgeNcc: bestEdge, lumaNcc: bestLuma, rgbDiff: bestRgbDiff };
 }
 
-export function createCropFingerprint(rgba, width, height, { fullWidth = width, fullHeight = height } = {}) {
+export function createCropFingerprint(rgba, width, height, { fullWidth = width, fullHeight = height, borderInset = 0.12 } = {}) {
   if (!rgba || !width || !height || rgba.length < width * height * 4) return null;
+  let sampleRgba = rgba;
+  let sampleW = width;
+  let sampleH = height;
+  const inset = Math.max(0, Math.min(0.2, Number(borderInset) || 0));
+  if (inset > 0 && width >= 40 && height >= 40) {
+    const mx = Math.floor(width * inset);
+    const my = Math.floor(height * inset);
+    const nw = width - mx * 2;
+    const nh = height - my * 2;
+    if (nw >= 24 && nh >= 24) {
+      const inner = new Uint8ClampedArray(nw * nh * 4);
+      for (let y = 0; y < nh; y += 1) {
+        const src = ((y + my) * width + mx) * 4;
+        inner.set(rgba.subarray(src, src + nw * 4), y * nw * 4);
+      }
+      sampleRgba = inner;
+      sampleW = nw;
+      sampleH = nh;
+    }
+  }
   const size = 32;
   const hiSize = 48;
-  const rgb32 = boxDownsampleRgb(rgba, width, height, size, size);
+  const rgb32 = boxDownsampleRgb(sampleRgba, sampleW, sampleH, size, size);
   const luma32 = rgbToLumaArray(rgb32, size * size);
   const grad32 = computeGradMag(luma32, size, size);
-  const rgb48 = boxDownsampleRgb(rgba, width, height, hiSize, hiSize);
-  const luma9x8 = rgbToLumaArray(boxDownsampleRgb(rgba, width, height, 9, 8), 72);
+  const rgb48 = boxDownsampleRgb(sampleRgba, sampleW, sampleH, hiSize, hiSize);
+  const luma9x8 = rgbToLumaArray(boxDownsampleRgb(sampleRgba, sampleW, sampleH, 9, 8), 72);
   const dhash = computeDhashFromLuma(luma9x8);
   return {
     w: Math.max(1, Number(fullWidth) || width),
@@ -754,6 +774,8 @@ export function compareCropFingerprints(a, b, options = {}) {
   const isDirectMatch = (
     (dhashDist <= 18 && best.edgeNcc >= 0.50 && best.lumaNcc >= 0.62 && best.rgbDiff <= 0.11)
     || (dhashDist <= 10 && best.lumaNcc >= 0.68 && best.rgbDiff <= 0.08)
+    || (dhashDist <= 22 && best.edgeNcc >= 0.48 && best.lumaNcc >= 0.58 && best.rgbDiff <= 0.05)
+    || (dhashDist <= 16 && best.edgeNcc >= 0.42 && best.lumaNcc >= 0.72 && best.rgbDiff <= 0.05)
   );
   if (isDirectMatch) {
     return { isDuplicate: true, ...best, dhashDist, ratio, mode };

@@ -772,7 +772,7 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
               cropCheckCanvas.getContext("2d", { alpha: false }).drawImage(
                 workCanvas, cb.sx, cb.sy, cb.sw, cb.sh, 0, 0, cropCheckCanvas.width, cropCheckCanvas.height,
               );
-              const fpScale = Math.min(1, 128 / Math.max(cb.sw, cb.sh));
+              const fpScale = Math.min(1, 256 / Math.max(cb.sw, cb.sh));
               const fpW = Math.max(16, Math.round(cb.sw * fpScale));
               const fpH = Math.max(16, Math.round(cb.sh * fpScale));
               cropSigCanvas.width = fpW;
@@ -866,6 +866,38 @@ async function extractVideoAlbum(file, { autoCrop = false, contentType = "auto" 
             `Cropped ${croppedItems.length} photo${croppedItems.length === 1 ? "" : "s"} from ${pagesProcessed} video page${pagesProcessed === 1 ? "" : "s"}...`,
             88 + (pIdx / Math.max(1, pages.length)) * 8,
           );
+        }
+        // Final consolidation pass: collapse transitive duplicates introduced when an earlier entry
+        // was replaced with a cleaner/fuller view that now matches a later accepted crop.
+        if (acceptedCropSignatures.length > 1) {
+          const dropIndices = new Set();
+          for (let i = 0; i < acceptedCropSignatures.length; i += 1) {
+            if (dropIndices.has(acceptedCropSignatures[i].itemIdx)) continue;
+            const keep = acceptedCropSignatures[i];
+            for (let j = i + 1; j < acceptedCropSignatures.length; j += 1) {
+              if (dropIndices.has(acceptedCropSignatures[j].itemIdx)) continue;
+              const cand = acceptedCropSignatures[j];
+              if (!compareCropFingerprints(keep.fp, cand.fp).isDuplicate) continue;
+              const candCleaner = cand.skinToneRatio + 0.012 < keep.skinToneRatio && cand.area >= keep.area * 0.78;
+              const candFuller = cand.skinToneRatio <= keep.skinToneRatio + 0.015 && cand.area > keep.area * 1.18;
+              if (candCleaner || candFuller) {
+                dropIndices.add(keep.itemIdx);
+                keep.fp = cand.fp;
+                keep.skinToneRatio = cand.skinToneRatio;
+                keep.area = cand.area;
+                keep.itemIdx = cand.itemIdx;
+              } else {
+                dropIndices.add(cand.itemIdx);
+              }
+            }
+          }
+          if (dropIndices.size) {
+            const kept = croppedItems.filter((_, idx) => !dropIndices.has(idx));
+            croppedItems.length = 0;
+            kept.forEach((item, idx) => {
+              croppedItems.push({ ...item, title: `Album photo ${idx + 1}` });
+            });
+          }
         }
         if (!croppedItems.length && deferredFallbacks.length) {
           for (const item of deferredFallbacks) {
